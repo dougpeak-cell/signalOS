@@ -3,6 +3,7 @@ import type { AMSAComponentName, AMSAState } from "@/lib/amsa/types";
 import { resolveSector, type NormalizedSector } from "@/lib/market/resolve-sector";
 import { COMPANY_NAMES, SECTOR_STOCKS } from "@/lib/screenerSectorUniverse";
 import type { SetupDiscoveryCandidate } from "@/lib/today/setupDiscovery";
+import type { StockPulseScoring } from "@/lib/fundamentals/valuationScore";
 
 export const PULSE_SECTORS = [
   "Technology", "Communication Services", "Consumer Discretionary",
@@ -21,6 +22,7 @@ export const PULSE_SCORE_COLUMNS = [
 ] as const satisfies readonly { key: AMSAComponentName; label: string; description: string }[];
 
 export type SectorPulseReading = {
+  scoring?: StockPulseScoring;
   symbol: string;
   company: string | null;
   score: number;
@@ -100,6 +102,7 @@ export async function buildSectorPulseReadings(
         ) components[component.component] = component.score;
       }
       readings.push({
+        scoring: pulse.scoring,
         symbol,
         company: candidate.name ?? null,
         score: current.rawPulse,

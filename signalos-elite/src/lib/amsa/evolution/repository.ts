@@ -12,6 +12,7 @@ import type {
 ========================================================= */
 
 export type SnapshotQuery = {
+  includeLegacy?: boolean;
   entityType: AMSAPulseEntityType;
   entityKey: string;
 

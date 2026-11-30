@@ -1,5 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getCurrentStockPulse } from "./get-current-stock-pulse";
+import { loadStockFundamentals } from "@/lib/fundamentals/loadStockFundamentals";
+import { unavailableFundamentals } from "@/lib/fundamentals/valuationScore";
+
+vi.mock("@/lib/fundamentals/loadStockFundamentals", () => ({ loadStockFundamentals: vi.fn() }));
+beforeEach(() => {
+  vi.mocked(loadStockFundamentals).mockResolvedValue(unavailableFundamentals("Test provider unavailable"));
+});
 
 const bars = Array.from({ length: 220 }, (_, index) => {
   const date = new Date("2025-09-01T00:00:00.000Z");
@@ -25,6 +32,8 @@ describe("getCurrentStockPulse", () => {
     expect(result.sessionDate).toBe(bars.at(-1)?.time);
     expect(result.asOf).toMatch(/^\d{4}-\d{2}-\d{2}T(20|21):00:00\.000Z$/);
     expect(result.readingType).toBe("verified_daily");
+    expect(result.scoring?.basis).toBe("technical-only");
+    expect(loadStockFundamentals).toHaveBeenCalledWith("DLR");
   });
 
   it("rejects invalid symbols", async () => {

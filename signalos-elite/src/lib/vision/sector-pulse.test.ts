@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { resolveCurrentStockPulse, type ResolvedCurrentStockPulse } from "@/lib/amsa/get-current-stock-pulse";
 import type { SetupDiscoveryCandidate } from "@/lib/today/setupDiscovery";
 import { buildSectorPulseReadings, getSectorPulseCandidates, PULSE_SECTORS } from "./sector-pulse";
+import { unavailableFundamentals } from "@/lib/fundamentals/valuationScore";
 
 const bars = Array.from({ length: 150 }, (_, index) => {
   const date = new Date("2026-01-01T00:00:00Z");
@@ -16,6 +17,7 @@ const bars = Array.from({ length: 150 }, (_, index) => {
 
 async function reading(score: number): Promise<ResolvedCurrentStockPulse> {
   const result = await resolveCurrentStockPulse("TEST", {
+    fundamentals: unavailableFundamentals("Test fixture"),
     bars, now: new Date("2026-06-01T22:00:00Z"),
   });
   return { ...result, current: { ...result.current, rawPulse: score } };

@@ -1,4 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
+vi.mock("@/lib/fundamentals/loadStockFundamentals", async () => {
+  const { unavailableFundamentals } = await import("@/lib/fundamentals/valuationScore");
+  return { loadStockFundamentals: vi.fn(async () => unavailableFundamentals("Test fixture")) };
+});
 
 vi.mock("@/lib/amsa", async () => ({
   ...(await import("../../amsa/engine")),

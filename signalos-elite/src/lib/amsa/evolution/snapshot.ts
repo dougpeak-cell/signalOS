@@ -58,6 +58,9 @@ export function stockPulseToSnapshot(
       pulse.warnings,
 
     metadata: {
+      scoringVersion: pulse.scoring?.version ?? "amsa-technical-v1",
+      scoringBasis: pulse.scoring?.basis ?? "technical-only",
+      scoring: pulse.scoring ?? null,
       barCount:
         pulse.barCount,
 

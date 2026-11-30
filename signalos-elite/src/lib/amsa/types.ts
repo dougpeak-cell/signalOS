@@ -1,3 +1,5 @@
+import type { StockPulseScoring } from "@/lib/fundamentals/valuationScore";
+
 /* =========================================================
     SIGI AMSA
    Adaptive Market State Algorithm
@@ -136,6 +138,7 @@ export type AMSAWeightBreakdown = {
 };
 
 export type AMSAStockPulse = {
+  scoring?: StockPulseScoring;
   symbol: string | null;
 
   score: number | null;

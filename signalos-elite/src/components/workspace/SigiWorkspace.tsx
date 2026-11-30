@@ -1,4 +1,5 @@
 "use client";
+import PulseScoringDetails from "@/components/amsa/PulseScoringDetails";
 
 import Link from "next/link";
 import { LockKeyhole, Sparkles } from "lucide-react";
@@ -483,6 +484,7 @@ export default function SigiWorkspace({
                     </div>
                   ) : null}
 
+                  <PulseScoringDetails symbol={data.stock.symbol} scoring={data.stock.scoring} />
                   {showPulseExplanation ? (
                     <div
                       id="workspace-pulse-explanation"

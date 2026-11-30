@@ -10,7 +10,8 @@ export class FmpDataError extends Error {
 export async function fetchFmpRows(
   path: string,
   params: Record<string, string>,
-  revalidate: number
+  revalidate: number,
+  options?: { signal?: AbortSignal },
 ): Promise<FmpRow[]> {
   const apiKey = process.env.FMP_API_KEY;
   if (!apiKey) throw new FmpDataError("FMP_API_KEY is not configured on the server.", 503);
@@ -19,7 +20,7 @@ export async function fetchFmpRows(
   url.searchParams.set("apikey", apiKey);
   let response: Response;
   try {
-    response = await fetch(url, { next: { revalidate }, signal: AbortSignal.timeout(20_000) });
+    response = await fetch(url, { next: { revalidate }, signal: options?.signal ?? AbortSignal.timeout(20_000) });
   } catch {
     throw new FmpDataError("FMP could not be reached. Please retry.");
   }

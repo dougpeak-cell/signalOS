@@ -1376,8 +1376,9 @@ export default function VisionPage() {
 
                   <p>
                     Compare the top eight available Pulse readings in each sector
-                    of Sigi&apos;s tracked universe. Each score is backed by AMSA
-                    component readings, confidence, and a verified session timestamp.
+                    of Sigi&apos;s tracked universe. Stock Pulse blends 75% technical AMSA
+                    and 25% sector-relative fundamentals when available, with P/E,
+                    PEG, confidence, and source timestamps explained below.
                   </p>
                 </div>
 

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { STOCK_PULSE_SCORING_VERSION, stockScoringIdentity } from "@/lib/fundamentals/valuationScore";
 import {
   getCurrentStockPulse,
   type CurrentStockPulse,
@@ -136,6 +137,7 @@ type ApiPulseComponent = {
 };
 
 type ApiPulseHistoryPoint = {
+  scoringIdentity?: string;
   score: number | null;
   recordedAt: string;
   price?: number | null;
@@ -638,7 +640,11 @@ function buildStockPulses(
     const currentPulse = currentPulseBySymbol.get(
       normalizeTicker(opportunity.symbol),
     );
-    const pulseHistory = historyBySymbol.get(opportunity.symbol.toUpperCase()) ?? [];
+    const history = historyBySymbol.get(opportunity.symbol.toUpperCase()) ?? [];
+    const identity = currentPulse?.scoring
+      ? `${currentPulse.scoring.version}:${currentPulse.scoring.basis}` : "amsa-technical-v1:technical-only";
+    const pulseHistory = history.slice(history.findLastIndex((point) =>
+      point.scoringIdentity !== identity) + 1);
     const previousPulseScore = pulseHistory.length >= 2
       ? pulseHistory.at(-2)?.score ?? null
       : null;
@@ -1037,6 +1043,7 @@ async function loadStockPulseHistory(
     .from("amsa_pulse_snapshots")
     .select("entity_key, frequency, score, state, metadata, recorded_at")
     .eq("entity_type", "stock")
+    .eq("metadata->>scoringVersion", STOCK_PULSE_SCORING_VERSION)
     .eq("frequency", "daily")
     .in("entity_key", normalizedSymbols)
     .order("recorded_at", { ascending: true });
@@ -1053,6 +1060,7 @@ async function loadStockPulseHistory(
     const current = grouped.get(symbol) ?? [];
 
     current.push({
+      scoringIdentity: stockScoringIdentity(row),
       score: typeof row.score === "number" && Number.isFinite(row.score)
         ? row.score
         : null,
@@ -1086,8 +1094,9 @@ async function loadPortfolioHoldingPulses(
   try {
     const { data, error } = await supabase
       .from("amsa_pulse_snapshots")
-      .select("entity_key, score, state, direction, status, calculated_at")
+      .select("entity_key, score, state, direction, status, calculated_at, metadata")
       .eq("entity_type", "stock")
+      .eq("metadata->>scoringVersion", STOCK_PULSE_SCORING_VERSION)
       .in("entity_key", normalizedSymbols)
       .order("calculated_at", { ascending: false });
 

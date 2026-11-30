@@ -58,4 +58,20 @@ describe("resolvePortfolioHoldingPulses", () => {
     expect(unsupported.get("???")?.pulseStatus).toBe("unsupported");
     expect(failed.get("XOM")?.pulseStatus).toBe("error");
   });
+
+  it.each([
+    { scoringVersion: "amsa-technical-v1", scoringBasis: "technical-only" },
+    { scoringVersion: "amsa-fundamentals-v2", scoringBasis: "technical-only" },
+  ])("does not report formula transitions as holding movement: %j", (metadata) => {
+    const previous = { ...snapshot("XOM", 60, "2026-07-25T15:00:00Z"), metadata };
+    const latest = {
+      ...snapshot("XOM", 80, "2026-07-27T15:00:00Z"),
+      metadata: { scoringVersion: "amsa-fundamentals-v2", scoringBasis: "blended" },
+    };
+    expect(resolvePortfolioHoldingPulses(["XOM"], [previous, latest], NOW).get("XOM"))
+      .toMatchObject({ pulseScore: 80, pulseDelta: null, pulseDirection: null, pulseStatus: "ready" });
+    expect(resolvePortfolioHoldingPulses(["XOM"], [
+      { ...previous, metadata: latest.metadata }, latest,
+    ], NOW).get("XOM")).toMatchObject({ pulseDelta: 20, pulseDirection: "improving" });
+  });
 });

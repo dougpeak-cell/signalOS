@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { STOCK_PULSE_SCORING_VERSION } from "@/lib/fundamentals/valuationScore";
 
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
@@ -230,12 +231,13 @@ export async function GET(request: Request) {
   try {
     const limit = getRequestedLimit(request);
     const supabase = createSupabaseAdminClient();
-    let query = supabase
+    const query = supabase
       .from("amsa_pulse_snapshots")
       .select(
         "entity_key, score, confidence, state, direction, status, metadata, calculated_at, recorded_at",
       )
       .eq("entity_type", "stock")
+      .eq("metadata->>scoringVersion", STOCK_PULSE_SCORING_VERSION)
       .order("calculated_at", { ascending: false })
       .order("score", { ascending: false })
       .order("recorded_at", { ascending: false });

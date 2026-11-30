@@ -6,6 +6,7 @@ import {
 import {
   calculatePulseEvolution,
 } from "./evolution";
+import { STOCK_PULSE_SCORING_VERSION } from "@/lib/fundamentals/valuationScore";
 
 import type {
   AMSAPulseEntityType,
@@ -231,6 +232,9 @@ export class SupabaseAMSAPulseRepository
         query.frequency,
       );
     }
+    if (query.entityType === "stock" && !query.includeLegacy) {
+      request = request.eq("metadata->>scoringVersion", STOCK_PULSE_SCORING_VERSION);
+    }
 
     request = request
       .order(
@@ -280,10 +284,7 @@ export class SupabaseAMSAPulseRepository
     entityType: AMSAPulseEntityType,
     entityKey: string,
   ): Promise<AMSAPulseSnapshot | null> {
-    const {
-      data,
-      error,
-    } = await this.supabase
+    const request = this.supabase
       .from(
         "amsa_pulse_snapshots",
       )
@@ -297,8 +298,8 @@ export class SupabaseAMSAPulseRepository
         normalizeEntityKey(
           entityKey,
         ),
-      )
-      .order(
+      );
+    const { data, error } = await request.order(
         "calculated_at",
         {
           ascending: false,
@@ -325,10 +326,7 @@ export class SupabaseAMSAPulseRepository
     entityKey: string,
     beforeDate: string,
   ): Promise<AMSAPulseSnapshot | null> {
-    const {
-      data,
-      error,
-    } = await this.supabase
+    let request = this.supabase
       .from(
         "amsa_pulse_snapshots",
       )
@@ -346,8 +344,11 @@ export class SupabaseAMSAPulseRepository
       .lt(
         "calculated_at",
         beforeDate,
-      )
-      .order(
+      );
+    if (entityType === "stock") {
+      request = request.eq("metadata->>scoringVersion", STOCK_PULSE_SCORING_VERSION);
+    }
+    const { data, error } = await request.order(
         "calculated_at",
         {
           ascending: false,
@@ -440,6 +441,8 @@ export class SupabaseAMSAPulseRepository
     for (const row of rows) {
       const snapshot =
         mapRow(row);
+      if (snapshot.entityType === "stock" &&
+          snapshot.metadata.scoringVersion !== STOCK_PULSE_SCORING_VERSION) continue;
 
       if (
         query.frequency &&

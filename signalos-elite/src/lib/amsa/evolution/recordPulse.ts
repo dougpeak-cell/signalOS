@@ -88,6 +88,8 @@ function pulseReadingIdentity(snapshot: AMSAPulseSnapshot) {
       : null;
 
   return {
+    scoringVersion: snapshot.metadata.scoringVersion ?? "amsa-technical-v1",
+    scoringBasis: snapshot.metadata.scoringBasis ?? "technical-only",
     score: snapshot.score,
     confidence: snapshot.confidence,
     state: snapshot.state ?? null,

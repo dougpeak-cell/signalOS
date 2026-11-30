@@ -1,9 +1,9 @@
 import {
-  calculateStockPulse,
   recordPulseSnapshot,
   stockPulseToSnapshot,
   type HistoricalBar,
 } from "@/lib/amsa";
+import { calculateEnrichedStockPulse } from "@/lib/amsa/stockScoring";
 import { getHistoryBars, type HistoryBar } from "@/lib/market/historyBars";
 import {
   isSupportedPortfolioSymbol,
@@ -68,7 +68,7 @@ async function processSymbol(
     };
   }
 
-  const pulse = calculateStockPulse(toHistoricalBars(bars), {
+  const pulse = await calculateEnrichedStockPulse(toHistoricalBars(bars), {
     symbol,
     context: { sectorScore: null, marketScore: null },
   });

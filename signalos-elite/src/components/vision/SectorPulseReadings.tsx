@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import PulseScoringDetails from "@/components/amsa/PulseScoringDetails";
 import { formatMarketTimestamp } from "@/lib/market/formatMarketTimestamp";
 import {
   PULSE_SCORE_COLUMNS,
@@ -63,6 +64,8 @@ export default function SectorPulseReadings({ activeSymbol, onSelect }: Props): 
   }, [sector, revision]);
 
   const currentData = data?.sector === sector ? data : null;
+  const selectedReading = currentData?.readings.find((stock) => stock.symbol === activeSymbol) ??
+    currentData?.readings[0];
 
   return (
     <section aria-labelledby="sector-pulse-heading" className="overflow-hidden rounded-3xl border border-white/10 bg-[#0b1118]/95">
@@ -73,7 +76,7 @@ export default function SectorPulseReadings({ activeSymbol, onSelect }: Props): 
             <h2 id="sector-pulse-heading" className="mt-2 text-2xl font-bold text-white">Pulse Score Readings</h2>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-400">
               The top 8 stocks in each sector of Sigi&apos;s tracked screener universe, ranked by Pulse.
-              Compare the underlying readings to see what supports each score.
+              Pulse now blends 75% technical AMSA with 25% sector-relative fundamentals when available.
             </p>
           </div>
           <button type="button" disabled={loading} onClick={() => setRevision((value) => value + 1)}
@@ -132,15 +135,20 @@ export default function SectorPulseReadings({ activeSymbol, onSelect }: Props): 
               </p>
             ) : null}
             {currentData.readings.length ? (
+              <>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-245 border-collapse text-left text-sm">
-                  <caption className="sr-only">Top {sector} stocks ranked by completed-session AMSA Pulse. All scores are out of 100.</caption>
+                  <caption className="sr-only">Top {sector} stocks ranked by blended stock Pulse. All scores are out of 100. P/E and PEG are TTM ratios.</caption>
                   <thead className="border-y border-white/10 bg-white/[0.025] text-[10px] uppercase tracking-wide text-slate-500">
                     <tr>
                       <th scope="col" className="px-4 py-4">Rank</th>
                       <th scope="col" className="px-3 py-4">Stock</th>
                       <th scope="col" className="px-3 py-4 text-right">Verified Close</th>
                       <th scope="col" className="px-3 py-4 text-center" aria-sort="descending">Pulse / 100</th>
+                      <th scope="col" className="px-3 py-4 text-center">AMSA</th>
+                      <th scope="col" className="px-3 py-4 text-center">Fundamentals</th>
+                      <th scope="col" className="px-3 py-4 text-right">P/E (TTM)</th>
+                      <th scope="col" className="px-3 py-4 text-right">PEG (TTM)</th>
                       {PULSE_SCORE_COLUMNS.map((column) => (
                         <th key={column.key} scope="col" className="px-3 py-4 text-center">
                           <abbr title={column.description} className="cursor-help no-underline">{column.label}</abbr>
@@ -167,7 +175,19 @@ export default function SectorPulseReadings({ activeSymbol, onSelect }: Props): 
                         <td className="px-3 py-4 text-center">
                           <ScoreBadge score={stock.score} />
                           <span className="mt-1 block text-[10px] text-slate-400">{stock.state}</span>
+                          {stock.scoring?.basis === "technical-only" ? <span className="mt-1 block text-[10px] text-amber-200">Technical only</span> : null}
                         </td>
+                        <td className="px-3 py-4 text-center"><ScoreBadge score={stock.scoring?.technicalScore ?? undefined} /></td>
+                        <td className="px-3 py-4 text-center">
+                          <ScoreBadge score={stock.scoring?.fundamentals.score ?? undefined} />
+                          {stock.scoring?.fundamentals.status === "partial" ? <span className="mt-1 block text-[10px] text-amber-200">Partial</span> : null}
+                        </td>
+                        {(["pe", "peg"] as const).map((key) => {
+                          const metric = stock.scoring?.fundamentals.metrics.find((item) => item.key === key);
+                          return <td key={key} className="px-3 py-4 text-right tabular-nums text-slate-300">
+                            {metric?.value == null ? "--" : metric.value <= 0 ? "N/M" : metric.value.toFixed(2)}
+                          </td>;
+                        })}
                         {PULSE_SCORE_COLUMNS.map((column) => (
                           <td key={column.key} className="px-3 py-4 text-center"><ScoreBadge score={stock.components[column.key]} /></td>
                         ))}
@@ -177,6 +197,11 @@ export default function SectorPulseReadings({ activeSymbol, onSelect }: Props): 
                   </tbody>
                 </table>
               </div>
+              {selectedReading ? <div className="p-5 sm:px-6">
+                <p className="mb-2 text-xs text-slate-400">Select a stock above to inspect its fundamentals.</p>
+                <PulseScoringDetails symbol={selectedReading.symbol} scoring={selectedReading.scoring} />
+              </div> : null}
+              </>
             ) : (
               <p className="p-6 text-sm text-slate-400">
                 No verified Pulse readings are available for {sector} in the current tracked universe.
@@ -189,9 +214,10 @@ export default function SectorPulseReadings({ activeSymbol, onSelect }: Props): 
         <summary className="cursor-pointer font-semibold text-slate-200">How to read these scores</summary>
         <p className="mt-2">
           Pulse and component readings run from 0 to 100; higher means healthier conditions, including Risk Control.
-          Pulse is the AMSA weighted composite with a confidence adjustment, not a simple average.
+          Stock Pulse is 75% confidence-adjusted technical AMSA and 25% sector-relative fundamentals.
+          If fundamentals are unavailable, technical-only readings are labeled explicitly.
           Confidence measures evidence quality, not the probability of a gain.
-          Scores and prices use completed market sessions; each stock shows its own reading time.
+          Technical scores and closing prices use completed market sessions; fundamentals use the latest provider TTM ratios.
           This is a tracked-universe comparison, not a whole-market ranking or a buy recommendation.
           Sectors with fewer than eight available readings show only the readings available. Missing components show --.
         </p>

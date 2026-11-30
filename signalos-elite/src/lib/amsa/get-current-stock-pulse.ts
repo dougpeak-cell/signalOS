@@ -1,4 +1,5 @@
-import { calculateStockPulse } from "./engine";
+import { calculateEnrichedStockPulse } from "./stockScoring";
+import type { FundamentalAssessment, StockPulseScoring } from "@/lib/fundamentals/valuationScore";
 import type {
   AMSADirection,
   AMSAState,
@@ -8,6 +9,7 @@ import type {
 import { getHistoryBars, type HistoryBar } from "../market/historyBars";
 
 export type CurrentStockPulse = {
+  scoring?: StockPulseScoring;
   symbol: string;
   rawPulse: number;
   displayPulse: number;
@@ -25,6 +27,7 @@ export type ResolvedCurrentStockPulse = {
 };
 
 type CurrentStockPulseOptions = {
+  fundamentals?: FundamentalAssessment;
   bars?: HistoricalBar[];
   loadHistory?: (symbol: string) => Promise<HistoryBar[]>;
   now?: Date;
@@ -128,13 +131,13 @@ export async function resolveCurrentStockPulse(
     throw new Error(`Unable to load current AMSA Pulse for ${normalizedSymbol}.`);
   }
 
-  const pulse = calculateStockPulse(bars, {
+  const pulse = await calculateEnrichedStockPulse(bars, {
     symbol: normalizedSymbol,
     context: { sectorScore: null, marketScore: null },
-  });
-  const rawPulse = Number(pulse.score);
+  }, options.fundamentals);
+  const rawPulse = pulse.score;
 
-  if (!Number.isFinite(rawPulse)) {
+  if (rawPulse === null || !Number.isFinite(rawPulse)) {
     throw new Error(`Invalid AMSA Pulse returned for ${normalizedSymbol}.`);
   }
 
@@ -142,6 +145,7 @@ export async function resolveCurrentStockPulse(
 
   return {
     current: {
+      scoring: pulse.scoring,
       symbol: normalizedSymbol,
       rawPulse,
       displayPulse: Math.round(rawPulse),

@@ -1,3 +1,5 @@
+import type { StockPulseScoring } from "@/lib/fundamentals/valuationScore";
+
 export type WorkspaceDirection =
   | "Rising"
   | "Stable"
@@ -13,6 +15,7 @@ export type WorkspacePriceStatus =
   | "unavailable";
 
 export type WorkspaceStock = {
+  scoring?: StockPulseScoring | null;
   symbol: string;
   name: string;
   description: string | null;

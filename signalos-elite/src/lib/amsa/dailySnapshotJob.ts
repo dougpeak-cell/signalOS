@@ -1,4 +1,5 @@
 import { calculateStockPulse } from "./engine";
+import { calculateEnrichedStockPulse } from "./stockScoring";
 import { recordPulseSnapshot } from "./evolution/recordPulse";
 import { stockPulseToSnapshot } from "./evolution/snapshot";
 import { SupabaseAMSAPulseRepository } from "./evolution/supabaseRepository";
@@ -25,7 +26,7 @@ type DailySnapshotJobDependencies = {
     symbol: string,
     bars: HistoryBar[],
     sessionDate: string,
-  ) => AMSAPulseSnapshot | null;
+  ) => AMSAPulseSnapshot | null | Promise<AMSAPulseSnapshot | null>;
 };
 
 type DailySnapshotJobOptions = {
@@ -49,15 +50,20 @@ function toHistoricalBars(bars: HistoryBar[]): HistoricalBar[] {
   }));
 }
 
-function buildDailySnapshot(
+async function buildDailySnapshot(
   symbol: string,
   bars: HistoryBar[],
   sessionDate: string,
-): AMSAPulseSnapshot | null {
-  const pulse = calculateStockPulse(toHistoricalBars(bars), {
+  now: Date,
+): Promise<AMSAPulseSnapshot | null> {
+  const options = {
     symbol,
     context: { sectorScore: null, marketScore: null },
-  });
+  };
+  // Today's ratios must never be applied to a historical backfill.
+  const pulse = sessionDate === getLatestCompletedSessionCutoff(now)
+    ? await calculateEnrichedStockPulse(toHistoricalBars(bars), options)
+    : calculateStockPulse(toHistoricalBars(bars), options);
 
   if (pulse.score === null || pulse.status === "insufficient-data") return null;
 
@@ -145,7 +151,7 @@ async function processSymbol(
       }
 
       const sessionBars = eligibleBars.filter((bar) => bar.date <= sessionDate);
-      const snapshot = dependencies.buildSnapshot(symbol, sessionBars, sessionDate);
+      const snapshot = await dependencies.buildSnapshot(symbol, sessionBars, sessionDate);
       if (!snapshot) {
         outcomes.push({ symbol, sessionDate, saved: false, reason: "insufficient_history" });
         continue;
@@ -188,13 +194,15 @@ export async function processDailyPulseSnapshots(
     loadExistingSnapshots:
       options.dependencies?.loadExistingSnapshots ??
       ((symbol) => getRepository().getSnapshots({
+        includeLegacy: true,
         entityType: "stock",
         entityKey: symbol,
         frequency: "daily",
         limit: 365,
       })),
     writeSnapshot: options.dependencies?.writeSnapshot ?? recordPulseSnapshot,
-    buildSnapshot: options.dependencies?.buildSnapshot ?? buildDailySnapshot,
+    buildSnapshot: options.dependencies?.buildSnapshot ??
+      ((symbol, bars, date) => buildDailySnapshot(symbol, bars, date, dependencies.now)),
   };
   const normalizedSymbols = Array.from(
     new Set(symbols.map(normalizeSymbol).filter(Boolean)),

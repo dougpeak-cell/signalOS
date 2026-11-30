@@ -6,6 +6,7 @@ import {
 import {
   calculateAMSAContext,
   calculateStockPulse,
+  resolveCurrentStockPulse,
   marketPulseToSnapshot,
   recordPulseSnapshot,
   sectorPulseToSnapshot,
@@ -279,34 +280,7 @@ export async function GET(
       );
 
     const finalStockPulse =
-      calculateStockPulse(
-        stockBars,
-        {
-          symbol,
-
-          context: {
-            sectorName:
-              matchingSector?.sector ??
-              null,
-
-            sectorScore:
-              matchingSector?.score ??
-              null,
-
-            sectorConfidence:
-              matchingSector?.confidence ??
-              null,
-
-            marketScore:
-              context.market?.score ??
-              null,
-
-            marketConfidence:
-              context.market?.confidence ??
-              null,
-          },
-        },
-      );
+      (await resolveCurrentStockPulse(symbol, { bars: stockBars })).pulse;
 
     const stockAlignment =
       context.market

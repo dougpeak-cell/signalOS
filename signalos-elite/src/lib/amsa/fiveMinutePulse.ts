@@ -1,4 +1,4 @@
-import { calculateStockPulse } from "./engine";
+import { calculateEnrichedStockPulse } from "./stockScoring";
 import { stockPulseToSnapshot } from "./evolution/snapshot";
 import type { AMSAPulseSnapshot, HistoricalBar } from "./types";
 import { getFmpBars } from "@/lib/market/fmpData";
@@ -83,7 +83,7 @@ export async function calculateFiveMinutePulse(
     close: Number(row.c),
     volume: Number(row.v ?? 0),
   }));
-  const pulse = calculateStockPulse(bars, {
+  const pulse = await calculateEnrichedStockPulse(bars, {
     symbol: normalizedSymbol,
     context: { sectorScore: null, marketScore: null },
   });

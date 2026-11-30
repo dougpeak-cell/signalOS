@@ -1,3 +1,5 @@
+import { stockScoringIdentity } from "@/lib/fundamentals/valuationScore";
+
 export type PortfolioPulseStatus =
   | "ready"
   | "awaiting_first_snapshot"
@@ -6,6 +8,7 @@ export type PortfolioPulseStatus =
   | "error";
 
 export type PortfolioPulseSnapshotRow = {
+  metadata?: unknown;
   entity_key: string;
   score: number | null;
   state: string | null;
@@ -140,7 +143,9 @@ export function resolvePortfolioHoldingPulses(
     }
 
     const previous = snapshots[1];
-    const pulseDelta = previous
+    const comparable = !previous || stockScoringIdentity({ metadata: latest.metadata }) ===
+      stockScoringIdentity({ metadata: previous.metadata });
+    const pulseDelta = previous && comparable
       ? Number((Number(latest.score) - Number(previous.score)).toFixed(2))
       : null;
     const stale =
@@ -150,7 +155,7 @@ export function resolvePortfolioHoldingPulses(
       symbol,
       pulseScore: Number(latest.score),
       pulseDirection:
-        directionFromDelta(pulseDelta) ?? normalizeDirection(latest.direction),
+        comparable ? directionFromDelta(pulseDelta) ?? normalizeDirection(latest.direction) : null,
       pulseDelta,
       snapshotAt: latest.calculated_at,
       pulseStatus: stale ? "stale" : "ready",

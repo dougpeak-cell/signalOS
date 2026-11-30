@@ -398,7 +398,7 @@ Production compilation is checked with `npm run build`.
 
 - Phone visitors start with public Pulse search at `/`; `/pulse?symbol=NVDA` opens a specific stock without signup. Desktop landing content stays separate.
 - Watchlist condensed view does not display a Watchlist Pulse summary. In Detail View, each stock has a **Check Pulse** action that opens `/pulse?symbol=...` for that stock; existing Detail View subscription access is unchanged.
-- Current Pulse uses completed-session AMSA data. Heartbeat, movement, and DNA comparisons require source-distinct verified daily snapshots. Missing history never produces example scores or a synthetic waveform.
+- Stock Pulse blends 75% completed-session technical AMSA and 25% sector-relative fundamentals when fundamentals are calculable. Technical-only fallbacks are labeled explicitly. Heartbeat, movement, and DNA comparisons require source-distinct verified daily snapshots from a comparable scoring model and basis. Missing history never produces example scores or a synthetic waveform.
 - Save and install actions appear after a successful reading. The web manifest starts installed apps at `/pulse` and provides 192px and 512px PNG icons. Installation depends on browser support; this is not an offline mode.
 - Pulse Change Alerts are opt-in, on-device in-app alerts while SigiOS is visible, not background push notifications. Watched stocks are checked every five minutes for verified changes of at least five points, with a 24-hour per-stock cooldown and no alert on the initial baseline.
 - Today, Markets, Pulse, Watchlist, and Portfolio are the five mobile tabs. Ask Sigi and deeper analysis retain existing access gates; real holdings remain separate from simulated Talents.
@@ -406,10 +406,21 @@ Production compilation is checked with `npm run build`.
 
 ## Vision Sector Pulse Readings
 
-- Vision's Market Intelligence view replaces the featured leader and leader history with sector tabs and up to eight stocks per sector, ranked by raw completed-session AMSA Pulse (ticker breaks ties).
+- Vision's Market Intelligence view replaces the featured leader and leader history with sector tabs and up to eight stocks per sector, ranked by blended stock Pulse (ticker breaks ties).
 - `/api/vision/sector-pulse?sector=Technology` evaluates the selected sector across the existing screener sector stock lists, independently of discovery and qualified opportunity shortlists. Stocks appearing in multiple sector lists use their first primary sector. It is not a whole-market screener. Results are cached for 60 seconds with at most six concurrent Pulse calculations per request.
-- The table shows verified close, Pulse, moving-average alignment, trend, volume, range, risk control, confidence, and each reading's timestamp. Components come directly from the same AMSA calculation as Pulse; unavailable data is never replaced with example grades.
+- The table shows verified close, blended Pulse, original technical AMSA, Fundamentals, P/E, PEG, moving-average alignment, trend, volume, range, risk control, confidence, and each technical session's timestamp. Selecting a stock reveals its sector-relative valuation breakdown. Unavailable data is never replaced with example grades.
 - Counts disclose available and failed readings; sectors with fewer than eight readings show fewer rows. Selecting a stock opens its existing Vision analysis. Phone stock mode remains unchanged; sector readings are in Market Intelligence.
+
+### Global stock fundamentals policy
+
+- Current stock APIs, Workspace, public/mobile Pulse, Vision, FutureMap, portfolio holding snapshots, and daily/five-minute stock snapshots share the 75% technical / 25% fundamentals blend. Market, sector, industry, and aggregate portfolio engines remain distinct. Technical components and technical confidence are retained separately; their values are not rewritten to match the blended result.
+- Fundamentals is specifically a **valuation** score using FMP `ratios-ttm`: P/E (30%), PEG (25%), EV/EBITDA (15%), Price/Sales (10%), Price/Book (10%), and Price/Operating Cash Flow (10%). It does not claim to measure every aspect of business quality.
+- Each positive finite ratio is compared against at least five other positive finite ratios from the existing primary screener sector lists. A stock is excluded from its own peer median. These are tracked-peer medians, not whole-market sector medians. Metric scores are `clamp(50 - 50 * log2(stock / peerMedian), 0, 100)`: half the median scores 100, the median 50, twice the median 0.
+- Missing, zero, negative, and unsupported ratios never earn cheap-valuation points. A fundamentals composite needs at least two supported metrics and 35% of the original metric weight; supported weights are normalized. Missing coverage is disclosed. If the composite is unavailable, the actual technical score is returned with an explicit **technical-only** label and warning, not a fabricated fundamentals score.
+- Ratios are the latest provider TTM values, cached for up to 15 minutes; partial/error assessments retry after 60 seconds. Peer loading is shared per sector, batched three at a time, and has a ten-second request budget. Fundamentals retrieval time is separate from the technical market-session time. No forward, non-GAAP, five-year-average, or revenue-derived PEG estimates are invented.
+- New stock snapshots carry `amsa-fundamentals-v2` scoring metadata and their blended/technical-only basis. Legacy snapshots are retained but excluded from current stock history reads. History and alerts restart comparisons at model/basis transitions rather than interpreting a formula change as a market move. Existing daily snapshots remain immutable; the new daily history begins on the next session not already recorded.
+- Historical backfills remain tagged as legacy technical-only: today's ratios are never applied retroactively to historical technical bars. Current completed sessions and new five-minute readings use the shared blend.
+- Validate with `npx vitest run src/lib/fundamentals src/lib/amsa src/lib/vision/sector-pulse.test.ts src/lib/vision/personal src/app/api/vision/sector-pulse/route.test.ts`.
 
 ## Crypto Market Quotes
 

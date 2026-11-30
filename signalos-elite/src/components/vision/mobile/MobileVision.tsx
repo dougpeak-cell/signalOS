@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import PulseScoringDetails from "@/components/amsa/PulseScoringDetails";
 import { SelectedSignalProvider } from "@/components/chart/SelectedSignalContext";
 import { useLiveMarket } from "@/components/market/LiveMarketProvider";
 import LiveStockChart from "@/components/stocks/LiveStockChart";
@@ -560,6 +561,7 @@ function MobilePulseHero({ data, livePrice, liveChange, liveAsOf, watched, whyOp
         <p className="mt-2 text-[10px] text-slate-500">{verified ?? "Verified timestamp unavailable"}</p>
       </div>
 
+      <PulseScoringDetails symbol={data.stock.symbol} scoring={data.stock.scoring} />
       <button type="button" onClick={onWhyToggle} aria-expanded={whyOpen} className="min-h-11 w-full rounded-md border border-cyan-300/30 bg-cyan-300/8 text-xs font-bold uppercase tracking-[0.12em] text-cyan-100">
         Why {formatNumber(data.stock.pulse)}? {whyOpen ? "Collapse" : ""}
       </button>

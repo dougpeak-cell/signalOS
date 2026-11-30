@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { STOCK_PULSE_SCORING_VERSION, stockScoringIdentity } from "@/lib/fundamentals/valuationScore";
 
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import type {
@@ -19,6 +20,7 @@ type PulseSnapshotRow = {
 };
 
 type VerifiedSnapshot = {
+  scoringIdentity: string;
   symbol: string;
   score: number;
   snapshotDate: string;
@@ -40,12 +42,12 @@ function toSnapshot(row: PulseSnapshotRow): VerifiedSnapshot | null {
     !symbol ||
     !row.snapshot_date ||
     !Number.isFinite(score) ||
-    (row.status !== null && row.status !== "ready")
+    (row.status !== null && row.status !== "ready" && row.status !== "partial")
   ) {
     return null;
   }
 
-  return { symbol, score, snapshotDate: row.snapshot_date };
+  return { symbol, score, snapshotDate: row.snapshot_date, scoringIdentity: stockScoringIdentity(row) };
 }
 
 function radarItem(symbol: string, value: number): WorkspacePulseRadarItem {
@@ -81,7 +83,7 @@ function buildPulseRadar(rows: PulseSnapshotRow[]): WorkspacePulseRadar {
     .sort((left, right) => right.value - left.value)
     .slice(0, 3);
   const changes = current
-    .filter((history) => history.length === 2)
+    .filter((history) => history.length === 2 && history[0].scoringIdentity === history[1].scoringIdentity)
     .map((history) => radarItem(
       history[0].symbol,
       history[0].score - history[1].score
@@ -105,6 +107,7 @@ export async function GET() {
       .from("amsa_pulse_snapshots")
       .select("entity_key, score, status, metadata, calculated_at, snapshot_date")
       .eq("entity_type", "stock")
+      .eq("metadata->>scoringVersion", STOCK_PULSE_SCORING_VERSION)
       .eq("frequency", "daily")
       .order("snapshot_date", { ascending: false })
       .order("calculated_at", { ascending: false })

@@ -207,6 +207,7 @@ export async function GET(request: NextRequest) {
   const dna = calculateDNAAlignment(pulseComponents);
 
   const stock = {
+    scoring: pulseRaw?.scoring ?? null,
     symbol,
     name: text(
       companyRaw?.name ?? amsaRaw.name ?? amsaRaw.companyName ?? amsaRaw.company,

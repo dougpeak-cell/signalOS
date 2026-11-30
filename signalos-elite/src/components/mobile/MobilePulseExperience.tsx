@@ -11,6 +11,7 @@ import { detectPulseChanges } from "@/lib/amsa/evolution/changeDetection";
 import MobileSigiSheet from "@/components/shell/MobileSigiSheet";
 import { openMobileSigiSheet } from "@/components/shell/mobileSigiSheetEvents";
 import StockAlertButton from "@/components/watchlist/StockAlertButton";
+import PulseScoringDetails from "@/components/amsa/PulseScoringDetails";
 
 type PulseReading = CurrentStockPulse & { pulse: AMSAStockPulse };
 type InstallPrompt = Event & {
@@ -117,7 +118,10 @@ export default function MobilePulseExperience({ initialSymbol = "" }: { initialS
         );
         if (!historyResponse.ok) throw new Error("History unavailable");
         const history = await historyResponse.json() as { snapshots?: AMSAPulseSnapshot[] };
-        const verified = distinctVerifiedStockReadings(history.snapshots ?? []);
+        const historyReadings = distinctVerifiedStockReadings(history.snapshots ?? []);
+        const verified = payload.scoring ? historyReadings.slice(historyReadings.findLastIndex((snapshot) =>
+          snapshot.metadata.scoringVersion !== payload.scoring?.version ||
+          snapshot.metadata.scoringBasis !== payload.scoring?.basis) + 1) : historyReadings;
         if (!controller.signal.aborted) setSnapshots(verified);
       } catch {
         if (requestRef.current === controller) setHistoryError(true);
@@ -233,6 +237,7 @@ export default function MobilePulseExperience({ initialSymbol = "" }: { initialS
           </div>
           {reading ? <p className="mt-3 flex items-start gap-1.5 text-[10px] leading-4 text-white/50"><ShieldCheck className="size-3.5 shrink-0 text-teal-200" />As of {timestamp(reading.asOf)}{reading.pulse.status === "partial" ? " · Partial coverage" : ""}</p> : <div className="mt-5 flex items-center gap-3 border-l-2 border-teal-200/60 py-2 pl-3 text-sm text-white/60"><Activity className="size-6 shrink-0 text-teal-200" />{loading ? "Checking verified market data..." : "Price tells you what. Pulse helps you understand why."}</div>}
 
+          {reading ? <div className="mt-3"><PulseScoringDetails symbol={reading.symbol} scoring={reading.scoring} /></div> : null}
           <div className="mt-6 flex items-center justify-between gap-3"><h2 className="text-sm font-semibold">Pulse Heartbeat</h2><span className="text-[10px] text-white/45">Verified history only</span></div>
           <div className="relative mt-3 overflow-hidden rounded-lg border border-white/5 bg-[#08181c]">
             <svg viewBox="0 0 600 160" role="img" aria-label={heartbeat ? `${reading?.symbol} verified Pulse history, ${snapshots.length} readings, oldest to newest` : "No verified Heartbeat history displayed"} className="block aspect-15/4 w-full">

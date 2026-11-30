@@ -3,6 +3,7 @@ import {
   isFiniteNumber,
   round,
 } from "../math";
+import { stockScoringIdentity } from "@/lib/fundamentals/valuationScore";
 import type {
   AMSAChangeImportance,
   AMSAComponentChange,
@@ -28,7 +29,8 @@ export function detectPulseChanges(
   componentChanges: AMSAComponentChange[];
   events: AMSAPulseChangeEvent[];
 } {
-  if (!previous) {
+  if (!previous || (current.entityType === "stock" &&
+      stockScoringIdentity(current) !== stockScoringIdentity(previous))) {
     return {
       componentChanges: [],
       events: [

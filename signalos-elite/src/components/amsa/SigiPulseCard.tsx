@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import type { AMSAStockPulse } from "@/lib/amsa";
 import { VisionPulseHero } from "@/components/vision/VisionPulseHero";
+import PulseScoringDetails from "./PulseScoringDetails";
 import { formatMarketTimestamp, formatVerifiedPulseTimestamp } from "@/lib/market/formatMarketTimestamp";
 
 type SigiPulseCardProps = {
@@ -141,6 +142,7 @@ export default function SigiPulseCard({
       <h2 className="text-xs font-semibold uppercase tracking-wider text-cyan-200">Sigi Read</h2>
       <p className="mt-1 text-sm leading-6 text-white">{verified ? `${previousDay ? "Earlier reading: " : ""}${pulse.reasons[0] ?? pulse.state}` : "Not enough verified information for a complete reading."}</p>
       <p className="mt-1 text-xs text-slate-400">{stamp ? `Pulse as of ${stamp} ET` : "Pulse time unavailable"}{pulse.warnings[0] ? ` · ${pulse.warnings[0]}` : ""}</p>
+      <PulseScoringDetails symbol={symbol} scoring={pulse.scoring} />
       <details><summary className="inline-flex min-h-11 cursor-pointer items-center text-sm text-cyan-200">Why this read? ▾</summary>
         <p className="text-sm text-slate-300">{readinessText ?? "Chart readiness unavailable."}</p>
         <ul className="space-y-1 py-2 text-sm text-slate-300">{[...pulse.reasons.slice(verified ? 1 : 0, 4), ...pulse.warnings.slice(1)].map((s,i) => <li key={i}>{s}</li>)}</ul>
@@ -163,6 +165,7 @@ export default function SigiPulseCard({
         {aside ? <div>{aside}</div> : null}
       </div>
 
+      <PulseScoringDetails symbol={symbol} scoring={pulse.scoring} />
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         {pulse.components
           .filter(

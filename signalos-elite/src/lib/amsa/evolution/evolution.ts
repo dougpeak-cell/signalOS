@@ -10,6 +10,7 @@ import {
 import {
   detectPulseChanges,
 } from "./changeDetection";
+import { stockScoringIdentity } from "@/lib/fundamentals/valuationScore";
 import type {
   AMSAPulseEvolution,
   AMSAPulseSnapshot,
@@ -32,9 +33,14 @@ import type {
 export function calculatePulseEvolution(
   history: AMSAPulseSnapshot[],
 ): AMSAPulseEvolution {
-  const snapshots = normalizeSnapshots(
+  const normalized = normalizeSnapshots(
     history,
   );
+  const latest = normalized.at(-1);
+  const snapshots = latest?.entityType === "stock"
+    ? normalized.slice(normalized.findLastIndex((snapshot) =>
+        stockScoringIdentity(snapshot) !== stockScoringIdentity(latest)) + 1)
+    : normalized;
 
   const currentSnapshot =
     snapshots.at(-1) ?? null;

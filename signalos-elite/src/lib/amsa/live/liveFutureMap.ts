@@ -492,52 +492,18 @@ export async function calculateLiveFutureMap({
   const finalStockStart =
     performance.now();
 
-  const contextualStock =
-    stockBars.length >= 20
-      ? calculateStockPulse(
-          stockBars,
-          {
-            symbol,
-
-            context: {
-              sectorName:
-                classification.sector,
-
-              sectorScore:
-                sector?.score ??
-                null,
-
-              sectorConfidence:
-                sector?.confidence ??
-                null,
-
-              marketScore:
-                market.score,
-
-              marketConfidence:
-                market.confidence,
-            },
-          },
-        )
-      : null;
-
   const currentStockPulse =
     stockBars.length >= 20
       ? await resolveCurrentStockPulse(symbol, { bars: stockBars })
       : null;
 
-  const stock =
-    contextualStock && currentStockPulse
-      ? {
-          ...contextualStock,
-          score: currentStockPulse.current.rawPulse,
-          state: currentStockPulse.current.label,
-          direction: currentStockPulse.current.direction,
-          confidence: currentStockPulse.current.confidence,
-          calculatedAt: currentStockPulse.current.asOf,
-          updatedAt: currentStockPulse.current.asOf,
-        }
-      : contextualStock;
+  const stock = currentStockPulse
+    ? {
+        ...currentStockPulse.pulse,
+        calculatedAt: currentStockPulse.current.asOf,
+        updatedAt: currentStockPulse.current.asOf,
+      }
+    : null;
 
   timings.stockPulse =
     elapsed(

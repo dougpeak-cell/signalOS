@@ -57,4 +57,11 @@ describe("mobile Pulse change alerts", () => {
   it("rejects future source data", () => {
     expect(isMeaningfulPulseChange(previous, current, null, Date.parse("2026-10-15T21:00:00Z"))).toBe(false);
   });
+  it("does not turn a model rollout or a technical-only fallback into an alert or Heartbeat jump", () => {
+    const blended = { ...current, metadata: { verified: true, scoringVersion: "amsa-fundamentals-v2", scoringBasis: "blended" } };
+    const fallback = { ...previous, metadata: { verified: true, scoringVersion: "amsa-fundamentals-v2", scoringBasis: "technical-only" } };
+    expect(isMeaningfulPulseChange(previous, blended, null, now)).toBe(false);
+    expect(isMeaningfulPulseChange(fallback, blended, null, now)).toBe(false);
+    expect(distinctVerifiedStockReadings([previous, blended])).toEqual([blended]);
+  });
 });
