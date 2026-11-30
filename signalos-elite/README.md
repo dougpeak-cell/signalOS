@@ -404,6 +404,13 @@ Production compilation is checked with `npm run build`.
 - Today, Markets, Pulse, Watchlist, and Portfolio are the five mobile tabs. Ask Sigi and deeper analysis retain existing access gates; real holdings remain separate from simulated Talents.
 - Validate the Pulse guards with `npm run test:amsa`.
 
+## Vision Sector Pulse Readings
+
+- Vision's Market Intelligence view replaces the featured leader and leader history with sector tabs and up to eight stocks per sector, ranked by raw completed-session AMSA Pulse (ticker breaks ties).
+- `/api/vision/sector-pulse?sector=Technology` evaluates the selected sector across the existing screener sector stock lists, independently of discovery and qualified opportunity shortlists. Stocks appearing in multiple sector lists use their first primary sector. It is not a whole-market screener. Results are cached for 60 seconds with at most six concurrent Pulse calculations per request.
+- The table shows verified close, Pulse, moving-average alignment, trend, volume, range, risk control, confidence, and each reading's timestamp. Components come directly from the same AMSA calculation as Pulse; unavailable data is never replaced with example grades.
+- Counts disclose available and failed readings; sectors with fewer than eight readings show fewer rows. Selecting a stock opens its existing Vision analysis. Phone stock mode remains unchanged; sector readings are in Market Intelligence.
+
 ## Crypto Market Quotes
 
 Selected-coin pages (`/crypto/BTC`, `/crypto/ETH`, and other supported symbols)

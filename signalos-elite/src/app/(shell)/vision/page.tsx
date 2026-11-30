@@ -6,22 +6,16 @@ import FutureMapOpportunities, {
 } from "@/components/vision/FutureMapOpportunities";
 import { PersonalIntelligenceHoldings } from "@/components/vision/PersonalIntelligenceHoldings";
 import { PortfolioClassificationProgress } from "@/components/vision/PortfolioClassificationProgress";
-import PreviousPulseLeaders from "@/components/vision/PreviousPulseLeaders";
+import SectorPulseReadings from "@/components/vision/SectorPulseReadings";
 import StockPulseExperience from "@/components/vision/StockPulseExperience";
 import { TodaysVision } from "@/components/vision/TodaysVision";
-import { FeaturedPulseCard } from "@/components/vision/featured-pulse-card";
-import { FeaturedPulseRanking } from "@/components/vision/featured-pulse-ranking";
 import MobileVision from "@/components/vision/mobile/MobileVision";
 import { useSigiTier } from "@/hooks/useSigiTier";
 import ResearchAlignment from "@/components/experts/ResearchAlignment";
 import PullbackEvidence from "@/components/pullback/PullbackEvidence";
 import type { AMSAFutureMap } from "@/lib/amsa";
 import { formatMarketTimestamp } from "@/lib/market/formatMarketTimestamp";
-import {
-  getFeaturedPulseFingerprint,
-  getFeaturedPulseRefreshMessage,
-  type FeaturedPulseMeta,
-} from "@/lib/vision/featured-pulse-meta";
+import type { FeaturedPulseMeta } from "@/lib/vision/featured-pulse-meta";
 import type { PersonalIntelligenceResult } from "@/lib/vision/personal/types";
 import Link from "next/link";
 import {
@@ -953,14 +947,12 @@ export default function VisionPage() {
   const visionRequestRef = useRef<Promise<void> | null>(null);
   const lastVisionRequestAtRef = useRef(0);
   const hasLoadedVisionRef = useRef(false);
-  const featuredPulseFingerprintRef = useRef<string | null>(null);
   const featuredPulse = overview.featuredPulse ?? null;
   const [viewedSymbol, setViewedSymbol] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [futureMapOpportunities, setFutureMapOpportunities] = useState<FutureMapOpportunity[]>([]);
   const [futureMapLoading, setFutureMapLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [featuredRefreshMessage, setFeaturedRefreshMessage] = useState<string | null>(null);
   const [mobileVisionMode, setMobileVisionMode] = useState<"stock" | "market">("stock");
 
   const [selectedSectorWindow, setSelectedSectorWindow] = useState<
@@ -1009,18 +1001,6 @@ export default function VisionPage() {
         }
 
         const payload = (await response.json()) as VisionOverviewResponse;
-        const nextFeaturedFingerprint = getFeaturedPulseFingerprint({
-          featuredPulse: payload.featuredPulse,
-          featuredPulseRanking: payload.featuredPulseRanking,
-        });
-
-        setFeaturedRefreshMessage(
-          getFeaturedPulseRefreshMessage(
-            featuredPulseFingerprintRef.current,
-            nextFeaturedFingerprint,
-          ),
-        );
-        featuredPulseFingerprintRef.current = nextFeaturedFingerprint;
         hasLoadedVisionRef.current = true;
 
         setOverview({
@@ -1392,12 +1372,12 @@ export default function VisionPage() {
                 </h1>
 
                 <div className="vision-featured-explanation">
-                  <span>How today&apos;s stock is chosen</span>
+                  <span>How sector readings are ranked</span>
 
                   <p>
-                    Sigi ranks every qualified stock using opportunity, current Pulse,
-                    confidence, DNA alignment, Heartbeat direction, relative volume,
-                    risk efficiency, and snapshot freshness.
+                    Compare the top eight available Pulse readings in each sector
+                    of Sigi&apos;s tracked universe. Each score is backed by AMSA
+                    component readings, confidence, and a verified session timestamp.
                   </p>
                 </div>
 
@@ -1464,25 +1444,7 @@ export default function VisionPage() {
         ) : null}
 
         <div className="mt-5">
-          <FeaturedPulseCard
-            stock={featuredPulse}
-            meta={overview.featuredPulseMeta}
-            refreshMessage={featuredRefreshMessage}
-            isViewedStock={activeSymbol === featuredPulse?.symbol}
-            onOpen={(symbol) => {
-              setViewedSymbol(symbol);
-            }}
-          />
-
-          <div className="mt-3">
-            <PreviousPulseLeaders
-              limit={7}
-              currentSymbol={featuredPulse?.symbol}
-            />
-          </div>
-
-          <FeaturedPulseRanking
-            stocks={overview.featuredPulseRanking}
+          <SectorPulseReadings
             activeSymbol={activeSymbol}
             onSelect={setViewedSymbol}
           />
@@ -1732,7 +1694,7 @@ export default function VisionPage() {
               featuredSymbol={featuredPulse?.symbol}
               loading={loading}
               title="Every stock has a price. Sigi reveals its Pulse, Heartbeat, and DNA."
-              description="Compare the stocks that passed Vision’s full verification and see why the highest composite reading became today’s Featured Pulse."
+              description="Explore the stocks that passed Vision's full opportunity verification, with Pulse, Heartbeat, and DNA evidence."
               onSelectSymbol={setViewedSymbol}
             />
           </GlassPanel>
