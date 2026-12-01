@@ -159,6 +159,27 @@ for (const device of [
       await expect(page.getByRole("region", { name: "Watchlist Pulse changes", exact: true })).toHaveCount(0);
       await page.getByRole("link", { name: "Check Pulse for MSFT", exact: true }).click();
       await expect(page).toHaveURL(/\/pulse\?symbol=MSFT$/);
+      await expect(page.getByRole("textbox", { name: "Search a stock symbol" })).toHaveValue("MSFT");
+      const main = page.getByRole("main");
+      await expect(main).toBeVisible();
+      const [content, header, heartbeat, dna] = await Promise.all([
+        main.boundingBox(),
+        page.locator("header").boundingBox(),
+        page.getByRole("region", { name: "Pulse Heartbeat", exact: true }).boundingBox(),
+        page.getByRole("region", { name: "Pulse DNA", exact: true }).boundingBox(),
+      ]);
+      expect(content && header && heartbeat && dna).toBeTruthy();
+      expect(header!.width).toBe(content!.width);
+      if (device.isMobile) {
+        expect(content!.width).toBeLessThanOrEqual(device.viewport.width);
+        expect(dna!.y).toBeGreaterThanOrEqual(heartbeat!.y + heartbeat!.height);
+      } else {
+        expect(content!.width).toBeGreaterThan(1000);
+        expect(Math.abs(heartbeat!.y - dna!.y)).toBeLessThan(2);
+        expect(dna!.x).toBeGreaterThanOrEqual(heartbeat!.x + heartbeat!.width);
+        await expect(page.locator("header").getByRole("link", { name: "Watchlist", exact: true })).toBeVisible();
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     });
   });
 }

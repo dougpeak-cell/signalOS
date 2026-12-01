@@ -197,28 +197,29 @@ export default function MobilePulseExperience({ initialSymbol = "" }: { initialS
 
   return (
     <div className="min-h-dvh bg-[#030a0d] text-white [letter-spacing:0]">
-      <header className="mx-auto flex max-w-xl items-center justify-between gap-3 px-5 pb-5 pt-[max(1.25rem,env(safe-area-inset-top))]">
+      <header className="mx-auto flex max-w-xl items-center justify-between gap-3 px-5 pb-5 pt-[max(1.25rem,env(safe-area-inset-top))] lg:max-w-6xl lg:px-8">
         <Link href="/pulse" className="flex min-h-11 items-center gap-2.5" aria-label="SigiOS Pulse home">
           <span className="flex size-9 items-center justify-center rounded-lg border border-teal-300/20 bg-teal-300/10 text-teal-200"><Activity className="size-5" /></span>
           <span><span className="block text-lg font-bold">SigiOS</span><span className="hidden text-[10px] text-white/50 min-[380px]:block">Intelligence beyond price</span></span>
         </Link>
         <div className="flex items-center gap-2">
+        <Link href="/watchlist" className="hidden min-h-11 items-center rounded-lg px-4 text-sm text-teal-200 hover:bg-teal-300/10 lg:inline-flex">Watchlist</Link>
         <button type="button" onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen} aria-controls="pulse-menu" aria-label={menuOpen ? "Close menu" : "Open menu"} title="More from SigiOS" className="flex size-11 items-center justify-center rounded-lg border border-white/15 text-white/70">
           {menuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
         </button>
         <StockAlertButton />
         </div>
       </header>
-      {menuOpen && <nav id="pulse-menu" aria-label="More from SigiOS" className="mx-auto grid max-w-xl grid-cols-2 gap-px border-y border-white/10 bg-white/10">
+      {menuOpen && <nav id="pulse-menu" aria-label="More from SigiOS" className="mx-auto grid max-w-xl grid-cols-2 gap-px border-y border-white/10 bg-white/10 lg:max-w-6xl lg:grid-cols-3">
         {SECONDARY_LINKS.map(([label, href]) => <Link key={href} href={href} className="flex min-h-12 items-center justify-between bg-[#081315] px-5 text-sm">{label}<ArrowRight className="size-4 text-teal-200" /></Link>)}
         <Link href="/vision" className="flex min-h-12 items-center justify-between bg-[#081315] px-5 text-sm">Deep analysis<ArrowRight className="size-4 text-teal-200" /></Link>
       </nav>}
-      <main className="mx-auto max-w-xl px-5 pb-[calc(7rem+env(safe-area-inset-bottom))]">
+      <main className="mx-auto max-w-xl px-5 pb-[calc(7rem+env(safe-area-inset-bottom))] lg:max-w-6xl lg:px-8">
         <section aria-labelledby="pulse-heading" className="border-b border-white/10 pb-6 pt-3">
           <p className="text-[10px] font-bold uppercase text-teal-200">Sigi Pulse &middot; Powered by AMSA</p>
-          <h1 id="pulse-heading" className="mt-3 text-[28px] font-semibold leading-tight">Every stock has a Pulse.</h1>
+          <h1 id="pulse-heading" className="mt-3 text-[28px] font-semibold leading-tight lg:text-4xl">Every stock has a Pulse.</h1>
           <p className="mt-2 text-sm leading-6 text-white/60">Discover the intelligence beneath the price.</p>
-          <form onSubmit={explore} className="mt-5">
+          <form onSubmit={explore} className="mt-5 lg:max-w-xl">
             <label htmlFor="pulse-symbol" className="mb-2 block text-xs font-semibold text-white/75">Search a stock symbol</label>
             <div className="flex min-h-14 items-center gap-2 rounded-lg border border-teal-300/30 bg-[#0c1e23] p-1.5 focus-within:border-teal-200">
               <Search aria-hidden="true" className="ml-2 size-4 shrink-0 text-teal-200" />
@@ -238,6 +239,8 @@ export default function MobilePulseExperience({ initialSymbol = "" }: { initialS
           {reading ? <p className="mt-3 flex items-start gap-1.5 text-[10px] leading-4 text-white/50"><ShieldCheck className="size-3.5 shrink-0 text-teal-200" />As of {timestamp(reading.asOf)}{reading.pulse.status === "partial" ? " · Partial coverage" : ""}</p> : <div className="mt-5 flex items-center gap-3 border-l-2 border-teal-200/60 py-2 pl-3 text-sm text-white/60"><Activity className="size-6 shrink-0 text-teal-200" />{loading ? "Checking verified market data..." : "Price tells you what. Pulse helps you understand why."}</div>}
 
           {reading ? <div className="mt-3"><PulseScoringDetails symbol={reading.symbol} scoring={reading.scoring} /></div> : null}
+          <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-8">
+          <section aria-label="Pulse Heartbeat">
           <div className="mt-6 flex items-center justify-between gap-3"><h2 className="text-sm font-semibold">Pulse Heartbeat</h2><span className="text-[10px] text-white/45">Verified history only</span></div>
           <div className="relative mt-3 overflow-hidden rounded-lg border border-white/5 bg-[#08181c]">
             <svg viewBox="0 0 600 160" role="img" aria-label={heartbeat ? `${reading?.symbol} verified Pulse history, ${snapshots.length} readings, oldest to newest` : "No verified Heartbeat history displayed"} className="block aspect-15/4 w-full">
@@ -246,7 +249,9 @@ export default function MobilePulseExperience({ initialSymbol = "" }: { initialS
             </svg>
             <p className="px-3 pb-3 text-center text-[10px] leading-4 text-white/45">{historyLoading ? "Loading verified history..." : historyError ? "History is temporarily unavailable. Your current reading is shown above." : heartbeat ? `${timestamp(snapshots[0].calculatedAt)} to ${timestamp(latest!.calculatedAt)}` : "Heartbeat appears after two distinct verified readings."}</p>
           </div>
+          </section>
 
+          <section aria-label="Pulse DNA">
           <div className="mt-6 flex items-center justify-between"><h2 className="text-sm font-semibold">Pulse DNA</h2><ChevronDown className="size-4 text-white/40" /></div>
           {factors.length ? <div className="mt-4 space-y-1">{factors.map((factor) => <details key={factor.component} className="group">
             <summary className="grid min-h-11 cursor-pointer list-none grid-cols-[100px_minmax(0,1fr)_26px] items-center gap-2 text-xs">
@@ -256,6 +261,8 @@ export default function MobilePulseExperience({ initialSymbol = "" }: { initialS
             </summary>
             <p className="mt-2 border-l border-teal-300/25 pl-3 text-xs leading-5 text-white/55">{factor.reasons[0] ?? "No verified explanation available for this factor."}</p>
           </details>)}</div> : <p className="mt-3 text-xs leading-5 text-white/40">Trend, participation, structure, and risk evidence will appear with a verified reading.</p>}
+          </section>
+          </div>
 
           {reading && <div className="mt-6 border-l-2 border-teal-300 bg-teal-300/5 px-4 py-3">
             <h2 className="text-xs font-semibold text-teal-200">What changed?</h2>
