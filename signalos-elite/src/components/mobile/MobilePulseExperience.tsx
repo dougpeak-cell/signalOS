@@ -197,7 +197,7 @@ export default function MobilePulseExperience({ initialSymbol = "" }: { initialS
 
   return (
     <div className="min-h-dvh bg-[#030a0d] text-white [letter-spacing:0]">
-      <header className="mx-auto flex max-w-xl items-center justify-between gap-3 px-5 pb-5 pt-[max(1.25rem,env(safe-area-inset-top))] lg:max-w-6xl lg:px-8">
+      <header className="mx-auto flex max-w-xl items-center justify-between gap-3 px-5 pb-5 pt-[max(1.25rem,env(safe-area-inset-top))] lg:max-w-none lg:px-8">
         <Link href="/pulse" className="flex min-h-11 items-center gap-2.5" aria-label="SigiOS Pulse home">
           <span className="flex size-9 items-center justify-center rounded-lg border border-teal-300/20 bg-teal-300/10 text-teal-200"><Activity className="size-5" /></span>
           <span><span className="block text-lg font-bold">SigiOS</span><span className="hidden text-[10px] text-white/50 min-[380px]:block">Intelligence beyond price</span></span>
@@ -210,16 +210,16 @@ export default function MobilePulseExperience({ initialSymbol = "" }: { initialS
         <StockAlertButton />
         </div>
       </header>
-      {menuOpen && <nav id="pulse-menu" aria-label="More from SigiOS" className="mx-auto grid max-w-xl grid-cols-2 gap-px border-y border-white/10 bg-white/10 lg:max-w-6xl lg:grid-cols-3">
+      {menuOpen && <nav id="pulse-menu" aria-label="More from SigiOS" className="mx-auto grid max-w-xl grid-cols-2 gap-px border-y border-white/10 bg-white/10 lg:max-w-none lg:grid-cols-3">
         {SECONDARY_LINKS.map(([label, href]) => <Link key={href} href={href} className="flex min-h-12 items-center justify-between bg-[#081315] px-5 text-sm">{label}<ArrowRight className="size-4 text-teal-200" /></Link>)}
         <Link href="/vision" className="flex min-h-12 items-center justify-between bg-[#081315] px-5 text-sm">Deep analysis<ArrowRight className="size-4 text-teal-200" /></Link>
       </nav>}
-      <main className="mx-auto max-w-xl px-5 pb-[calc(7rem+env(safe-area-inset-bottom))] lg:max-w-6xl lg:px-8">
+      <main className="mx-auto max-w-xl px-5 pb-[calc(7rem+env(safe-area-inset-bottom))] lg:max-w-none lg:px-8">
         <section aria-labelledby="pulse-heading" className="border-b border-white/10 pb-6 pt-3">
           <p className="text-[10px] font-bold uppercase text-teal-200">Sigi Pulse &middot; Powered by AMSA</p>
           <h1 id="pulse-heading" className="mt-3 text-[28px] font-semibold leading-tight lg:text-4xl">Every stock has a Pulse.</h1>
           <p className="mt-2 text-sm leading-6 text-white/60">Discover the intelligence beneath the price.</p>
-          <form onSubmit={explore} className="mt-5 lg:max-w-xl">
+          <form onSubmit={explore} className="mt-5">
             <label htmlFor="pulse-symbol" className="mb-2 block text-xs font-semibold text-white/75">Search a stock symbol</label>
             <div className="flex min-h-14 items-center gap-2 rounded-lg border border-teal-300/30 bg-[#0c1e23] p-1.5 focus-within:border-teal-200">
               <Search aria-hidden="true" className="ml-2 size-4 shrink-0 text-teal-200" />

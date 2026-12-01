@@ -174,10 +174,23 @@ for (const device of [
         expect(content!.width).toBeLessThanOrEqual(device.viewport.width);
         expect(dna!.y).toBeGreaterThanOrEqual(heartbeat!.y + heartbeat!.height);
       } else {
-        expect(content!.width).toBeGreaterThan(1000);
         expect(Math.abs(heartbeat!.y - dna!.y)).toBeLessThan(2);
         expect(dna!.x).toBeGreaterThanOrEqual(heartbeat!.x + heartbeat!.width);
         await expect(page.locator("header").getByRole("link", { name: "Watchlist", exact: true })).toBeVisible();
+        for (const width of [1024, 1440, 1920, 2560]) {
+          await page.setViewportSize({ width, height: 1000 });
+          const availableWidth = await page.evaluate(() => document.documentElement.clientWidth);
+          const [mainBox, headerBox, searchBox] = await Promise.all([
+            main.boundingBox(),
+            page.locator("header").boundingBox(),
+            page.getByRole("textbox", { name: "Search a stock symbol" }).locator("xpath=ancestor::form").boundingBox(),
+          ]);
+          expect(mainBox && headerBox && searchBox).toBeTruthy();
+          expect(Math.abs(mainBox!.width - availableWidth)).toBeLessThan(2);
+          expect(Math.abs(headerBox!.width - availableWidth)).toBeLessThan(2);
+          expect(searchBox!.width).toBeGreaterThanOrEqual(availableWidth - 64);
+          expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+        }
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     });
