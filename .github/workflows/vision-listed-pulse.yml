@@ -1,0 +1,31 @@
+name: Publish Vision listed-stock rankings
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "15 14-20,22 * * 1-5"
+concurrency:
+  group: vision-listed-pulse
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: github.event_name == 'workflow_dispatch' || vars.VISION_LISTED_PULSE_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    defaults:
+      run:
+        working-directory: signalos-elite
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: signalos-elite/package-lock.json
+      - run: npm ci
+      - run: npx --no-install tsx scripts/visionListedPulse.ts
+        env:
+          FMP_API_KEY: ${{ secrets.FMP_API_KEY }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

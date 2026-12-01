@@ -12,6 +12,66 @@ export const PULSE_SECTORS = [
 ] as const satisfies readonly NormalizedSector[];
 
 export type PulseSector = (typeof PULSE_SECTORS)[number];
+export const MAX_SECTOR_READINGS = 30;
+
+// Extend Vision's rankings without changing the peer medians used to score stocks.
+const EXTRA_SECTOR_STOCKS: Record<PulseSector, Record<string, string>> = {
+  Technology: Object.fromEntries(
+    ["MU", "LRCX", "KLAC", "AMAT", "TXN", "ADI", "MRVL", "NXPI", "MCHP", "INTC", "SNPS", "CDNS"]
+      .map((ticker) => [ticker, COMPANY_NAMES[ticker]]),
+  ),
+  "Communication Services": {
+    PINS: "Pinterest", RDDT: "Reddit", TTD: "The Trade Desk", OMC: "Omnicom", NWSA: "News Corp",
+    NYT: "The New York Times", TKO: "TKO Group", AMC: "AMC Entertainment", IRDM: "Iridium Communications",
+    SATS: "EchoStar", CNK: "Cinemark", NXST: "Nexstar Media", RCI: "Rogers Communications", BCE: "BCE",
+  },
+  "Consumer Discretionary": {
+    HLT: "Hilton", YUM: "Yum! Brands", DPZ: "Domino's Pizza", DHI: "D.R. Horton", LEN: "Lennar",
+    PHM: "PulteGroup", GM: "General Motors", F: "Ford Motor", EBAY: "eBay", DECK: "Deckers Outdoor",
+    WSM: "Williams-Sonoma", NVR: "NVR", BBY: "Best Buy",
+  },
+  "Consumer Staples": {
+    ADM: "Archer-Daniels-Midland", BG: "Bunge", BJ: "BJ's Wholesale Club", CPB: "The Campbell's Company",
+    CAG: "Conagra Brands", HRL: "Hormel Foods", TSN: "Tyson Foods", STZ: "Constellation Brands",
+    TAP: "Molson Coors", SYY: "Sysco", MKC: "McCormick", LW: "Lamb Weston",
+  },
+  Energy: {
+    TRGP: "Targa Resources", LNG: "Cheniere Energy", EXE: "Expand Energy", CHRD: "Chord Energy",
+    OVV: "Ovintiv", MTDR: "Matador Resources", PR: "Permian Resources", RRC: "Range Resources",
+    AR: "Antero Resources", CNX: "CNX Resources", SU: "Suncor Energy", CNQ: "Canadian Natural Resources",
+    FTI: "TechnipFMC", NOV: "NOV",
+  },
+  Financials: {
+    V: "Visa", MA: "Mastercard", MCO: "Moody's", AJG: "Arthur J. Gallagher", TRV: "Travelers",
+    AFL: "Aflac", MET: "MetLife", ALL: "Allstate", PNC: "PNC Financial Services", TFC: "Truist",
+    FITB: "Fifth Third Bancorp", KEY: "KeyCorp",
+  },
+  Healthcare: {
+    VRTX: "Vertex Pharmaceuticals", ZTS: "Zoetis", HCA: "HCA Healthcare", MCK: "McKesson",
+    CNC: "Centene", EW: "Edwards Lifesciences", IDXX: "IDEXX Laboratories", DXCM: "Dexcom",
+    IQV: "IQVIA", BIIB: "Biogen", A: "Agilent Technologies", BDX: "Becton Dickinson",
+  },
+  Industrials: {
+    EMR: "Emerson Electric", ROK: "Rockwell Automation", PCAR: "PACCAR", CSX: "CSX",
+    FDX: "FedEx", URI: "United Rentals", GWW: "W.W. Grainger", ODFL: "Old Dominion Freight Line",
+    CTAS: "Cintas", AME: "AMETEK", DOV: "Dover", XYL: "Xylem",
+  },
+  Materials: {
+    PPG: "PPG Industries", LYB: "LyondellBasell", STLD: "Steel Dynamics", CE: "Celanese",
+    AVY: "Avery Dennison", AMCR: "Amcor", CCK: "Crown Holdings", AA: "Alcoa", CLF: "Cleveland-Cliffs",
+    CMC: "Commercial Metals", RPM: "RPM International", EXP: "Eagle Materials",
+  },
+  "Real Estate": {
+    UDR: "UDR", ESS: "Essex Property Trust", MAA: "Mid-America Apartment Communities",
+    CPT: "Camden Property Trust", FRT: "Federal Realty", REG: "Regency Centers", HST: "Host Hotels & Resorts",
+    VTR: "Ventas", IRM: "Iron Mountain", NNN: "NNN REIT", CUBE: "CubeSmart", REXR: "Rexford Industrial Realty",
+  },
+  Utilities: {
+    AEE: "Ameren", CMS: "CMS Energy", DTE: "DTE Energy", PPL: "PPL", NI: "NiSource",
+    LNT: "Alliant Energy", PNW: "Pinnacle West Capital", IDA: "IDACORP", POR: "Portland General Electric",
+    OGE: "OGE Energy", ES: "Eversource Energy", NRG: "NRG Energy",
+  },
+};
 
 export const PULSE_SCORE_COLUMNS = [
   { key: "movingAverage", label: "MA Alignment", description: "Price alignment with short- and long-term moving averages." },
@@ -34,6 +94,7 @@ export type SectorPulseReading = {
 };
 
 export type SectorPulseReadings = {
+  listedSession?: { date: string; mode: "intraday" | "close" };
   sector: PulseSector;
   generatedAt: string;
   candidateCount: number;
@@ -45,10 +106,11 @@ export type SectorPulseReadings = {
 export function getSectorPulseCandidates(sector: PulseSector): SetupDiscoveryCandidate[] {
   const candidates = new Map<string, SetupDiscoveryCandidate>();
   for (const stockSector of PULSE_SECTORS) {
-    for (const ticker of SECTOR_STOCKS[stockSector]) {
+    const extras = EXTRA_SECTOR_STOCKS[stockSector];
+    for (const ticker of [...SECTOR_STOCKS[stockSector], ...Object.keys(extras)]) {
       if (!candidates.has(ticker)) {
         candidates.set(ticker, {
-          ticker, name: COMPANY_NAMES[ticker] ?? null, sector: stockSector,
+          ticker, name: COMPANY_NAMES[ticker] ?? extras[ticker] ?? null, sector: stockSector,
         });
       }
     }
@@ -123,6 +185,6 @@ export async function buildSectorPulseReadings(
     candidateCount: entries.length,
     availableCount: readings.length,
     unavailableCount: entries.length - readings.length,
-    readings: readings.slice(0, 8),
+    readings: readings.slice(0, MAX_SECTOR_READINGS),
   };
 }

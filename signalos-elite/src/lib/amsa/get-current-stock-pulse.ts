@@ -27,6 +27,7 @@ export type ResolvedCurrentStockPulse = {
 };
 
 type CurrentStockPulseOptions = {
+  sessionBar?: { bar: HistoricalBar; asOf: string };
   fundamentals?: FundamentalAssessment;
   bars?: HistoricalBar[];
   loadHistory?: (symbol: string) => Promise<HistoryBar[]>;
@@ -127,6 +128,14 @@ export async function resolveCurrentStockPulse(
     (bar) => getSessionDate(bar.time) <= completedSessionCutoff,
   );
 
+  if (options.sessionBar) {
+    const { bar, asOf } = options.sessionBar;
+    if (!bars.length || getSessionDate(bar.time) <= getSessionDate(bars.at(-1)!.time) ||
+      getSessionDate(bar.time) !== getSessionDate(asOf)) {
+      throw new Error(`Intraday session does not follow completed history for ${normalizedSymbol}.`);
+    }
+    bars.push(bar);
+  }
   if (!bars.length) {
     throw new Error(`Unable to load current AMSA Pulse for ${normalizedSymbol}.`);
   }
@@ -152,9 +161,9 @@ export async function resolveCurrentStockPulse(
       label: pulse.state,
       direction: pulse.direction,
       confidence: pulse.confidence,
-      asOf: getSessionClose(sessionDate),
+      asOf: options.sessionBar?.asOf ?? getSessionClose(sessionDate),
       sessionDate,
-      readingType: "verified_daily",
+      readingType: options.sessionBar ? "live" : "verified_daily",
     },
     pulse,
   };

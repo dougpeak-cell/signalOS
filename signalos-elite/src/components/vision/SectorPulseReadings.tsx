@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import PulseScoringDetails from "@/components/amsa/PulseScoringDetails";
 import { formatMarketTimestamp } from "@/lib/market/formatMarketTimestamp";
 import {
+  MAX_SECTOR_READINGS,
   PULSE_SCORE_COLUMNS,
   PULSE_SECTORS,
   type PulseSector,
@@ -30,6 +31,7 @@ function ScoreBadge({ score }: { score: number | undefined }): React.JSX.Element
 
 export default function SectorPulseReadings({ activeSymbol, onSelect }: Props): React.JSX.Element {
   const [sector, setSector] = useState<PulseSector>("Technology");
+  const [expanded, setExpanded] = useState(false);
   const [data, setData] = useState<Readings | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -64,8 +66,14 @@ export default function SectorPulseReadings({ activeSymbol, onSelect }: Props): 
   }, [sector, revision]);
 
   const currentData = data?.sector === sector ? data : null;
-  const selectedReading = currentData?.readings.find((stock) => stock.symbol === activeSymbol) ??
-    currentData?.readings[0];
+  const session = currentData?.listedSession;
+  const visibleReadings = currentData?.readings.slice(0, expanded ? MAX_SECTOR_READINGS : 8) ?? [];
+  const selectedReading = visibleReadings.find((stock) => stock.symbol === activeSymbol) ?? visibleReadings[0];
+
+  function selectSector(next: PulseSector): void {
+    if (next !== sector) setExpanded(false);
+    setSector(next);
+  }
 
   return (
     <section aria-labelledby="sector-pulse-heading" className="overflow-hidden rounded-3xl border border-white/10 bg-[#0b1118]/95">
@@ -75,7 +83,7 @@ export default function SectorPulseReadings({ activeSymbol, onSelect }: Props): 
             <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-cyan-300">Understand the score</p>
             <h2 id="sector-pulse-heading" className="mt-2 text-2xl font-bold text-white">Pulse Score Readings</h2>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-400">
-              The top 8 stocks in each sector of Sigi&apos;s tracked screener universe, ranked by Pulse.
+              Explore the top {MAX_SECTOR_READINGS} available stocks per sector, ranked by Pulse.
               Pulse now blends 75% technical AMSA with 25% sector-relative fundamentals when available.
             </p>
           </div>
@@ -99,14 +107,14 @@ export default function SectorPulseReadings({ activeSymbol, onSelect }: Props): 
           <button key={item} ref={(element) => { tabRefs.current[index] = element; }}
             type="button" role="tab" id={`pulse-sector-${index}`}
             aria-selected={sector === item} aria-controls="sector-pulse-panel" tabIndex={sector === item ? 0 : -1}
-            onClick={() => setSector(item)}
+            onClick={() => selectSector(item)}
             onKeyDown={(event) => {
               const next = event.key === "ArrowRight" ? (index + 1) % PULSE_SECTORS.length
                 : event.key === "ArrowLeft" ? (index + PULSE_SECTORS.length - 1) % PULSE_SECTORS.length
                   : event.key === "Home" ? 0 : event.key === "End" ? PULSE_SECTORS.length - 1 : null;
               if (next === null) return;
               event.preventDefault();
-              setSector(PULSE_SECTORS[next]);
+              selectSector(PULSE_SECTORS[next]);
               tabRefs.current[next]?.focus();
             }}
             className={`shrink-0 rounded-lg border px-3 py-2 text-xs font-semibold transition ${sector === item
@@ -126,9 +134,12 @@ export default function SectorPulseReadings({ activeSymbol, onSelect }: Props): 
         ) : currentData ? (
           <>
             <div className="flex flex-wrap justify-between gap-2 px-5 py-3 text-xs text-slate-400 sm:px-6" aria-live="polite">
-              <span>{currentData.readings.length} shown / {currentData.availableCount} available / {currentData.candidateCount} tracked in {sector}</span>
-              <span>Checked {formatMarketTimestamp(currentData.generatedAt)} ET</span>
+              <span>{visibleReadings.length} shown / {currentData.availableCount} available / {currentData.candidateCount} tracked in {sector}</span>
+              <span>{session ? `${session.date} ${session.mode === "intraday" ? "intraday (provisional)" : "verified close"} · ` : ""}Checked {formatMarketTimestamp(currentData.generatedAt)} ET</span>
             </div>
+            {session ? <p className="px-5 pb-3 text-xs text-slate-400 sm:px-6">
+              Nasdaq, NYSE and NYSE American common stocks with confirmed listing and sector data. No market-cap minimum.
+            </p> : null}
             {currentData.unavailableCount > 0 ? (
               <p role="status" className="px-5 pb-3 text-xs text-amber-200 sm:px-6">
                 {currentData.unavailableCount} stock reading(s) unavailable. Rankings include available readings only.
@@ -143,7 +154,7 @@ export default function SectorPulseReadings({ activeSymbol, onSelect }: Props): 
                     <tr>
                       <th scope="col" className="px-4 py-4">Rank</th>
                       <th scope="col" className="px-3 py-4">Stock</th>
-                      <th scope="col" className="px-3 py-4 text-right">Verified Close</th>
+                      <th scope="col" className="px-3 py-4 text-right">{session?.mode === "intraday" ? "Session Price" : "Verified Close"}</th>
                       <th scope="col" className="px-3 py-4 text-center" aria-sort="descending">Pulse / 100</th>
                       <th scope="col" className="px-3 py-4 text-center">AMSA</th>
                       <th scope="col" className="px-3 py-4 text-center">Fundamentals</th>
@@ -158,7 +169,7 @@ export default function SectorPulseReadings({ activeSymbol, onSelect }: Props): 
                     </tr>
                   </thead>
                   <tbody>
-                    {currentData.readings.map((stock, index) => (
+                    {visibleReadings.map((stock, index) => (
                       <tr key={stock.symbol} className={`border-b border-white/[0.07] ${activeSymbol === stock.symbol ? "bg-cyan-400/[0.07]" : "hover:bg-white/[0.025]"}`}>
                         <td className="px-4 py-5 tabular-nums text-slate-500">{index + 1}</td>
                         <th scope="row" className="px-3 py-4 font-normal">
@@ -197,6 +208,12 @@ export default function SectorPulseReadings({ activeSymbol, onSelect }: Props): 
                   </tbody>
                 </table>
               </div>
+              {currentData.readings.length > 8 ? (
+                <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}
+                  className="mx-5 mt-3 min-h-11 rounded-xl border border-white/15 px-4 text-sm font-semibold text-cyan-200 hover:bg-white/5">
+                  {expanded ? "Show fewer stocks" : `Show more stocks (${currentData.readings.length - visibleReadings.length} more)`}
+                </button>
+              ) : null}
               {selectedReading ? <div className="p-5 sm:px-6">
                 <p className="mb-2 text-xs text-slate-400">Select a stock above to inspect its fundamentals.</p>
                 <PulseScoringDetails symbol={selectedReading.symbol} scoring={selectedReading.scoring} />
@@ -217,9 +234,10 @@ export default function SectorPulseReadings({ activeSymbol, onSelect }: Props): 
           Stock Pulse is 75% confidence-adjusted technical AMSA and 25% sector-relative fundamentals.
           If fundamentals are unavailable, technical-only readings are labeled explicitly.
           Confidence measures evidence quality, not the probability of a gain.
-          Technical scores and closing prices use completed market sessions; fundamentals use the latest provider TTM ratios.
+          Intraday rankings include the current regular-session quote; closing rankings use completed daily bars.
+          Fundamentals use the latest provider TTM ratios.
           This is a tracked-universe comparison, not a whole-market ranking or a buy recommendation.
-          Sectors with fewer than eight available readings show only the readings available. Missing components show --.
+          Only available readings are ranked. Missing components show --.
         </p>
         <dl className="mt-2 grid gap-x-6 sm:grid-cols-2">
           {PULSE_SCORE_COLUMNS.map((column) => (

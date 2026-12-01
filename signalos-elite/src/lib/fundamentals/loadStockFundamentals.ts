@@ -68,13 +68,14 @@ function loadSector(sector: string): Promise<Map<string, RatioResult>> {
   return value;
 }
 
-export function loadStockFundamentals(symbol: string): Promise<FundamentalAssessment> {
+export function loadStockFundamentals(symbol: string, listedSector?: string): Promise<FundamentalAssessment> {
   const normalized = symbol.trim().toUpperCase();
   const cached = assessmentCache.get(normalized);
   if (cached && cached.expiresAt > Date.now()) return cached.value;
   const value = (async (): Promise<FundamentalAssessment> => {
     try {
-      let sector: string | undefined = SECTORS.find((name) => SECTOR_STOCKS[name].includes(normalized));
+      let sector: string | undefined = SECTORS.find((name) => SECTOR_STOCKS[name].includes(normalized))
+        ?? SECTORS.find((name) => name === listedSector);
       if (!sector) {
         const [profile] = await fetchFmpRows("profile", { symbol: normalized }, 900, { signal: AbortSignal.timeout(4_000) });
         const normalizedSector = normalizeSector(typeof profile?.sector === "string" ? profile.sector : null);

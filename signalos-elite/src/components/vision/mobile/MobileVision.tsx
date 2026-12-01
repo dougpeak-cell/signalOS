@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import PulseScoringDetails from "@/components/amsa/PulseScoringDetails";
+import SectorPulseReadings from "@/components/vision/SectorPulseReadings";
 import { SelectedSignalProvider } from "@/components/chart/SelectedSignalContext";
 import { useLiveMarket } from "@/components/market/LiveMarketProvider";
 import LiveStockChart from "@/components/stocks/LiveStockChart";
@@ -35,6 +36,7 @@ import {
 type VisionMode = "stock" | "market";
 
 type Props = {
+  isMobile: boolean;
   defaultSymbol: string | null;
   hasMarketIntelligenceAccess: boolean;
   mode: VisionMode;
@@ -103,6 +105,7 @@ function weakestFactor(factors: Factor[]): Factor | null {
 }
 
 export default function MobileVision({
+  isMobile,
   defaultSymbol,
   hasMarketIntelligenceAccess,
   mode,
@@ -130,18 +133,9 @@ export default function MobileVision({
   const [sigiAnswer, setSigiAnswer] = useState<string | null>(null);
   const [sigiError, setSigiError] = useState<string | null>(null);
   const [sigiLoading, setSigiLoading] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
   const requestRef = useRef<AbortController | null>(null);
   const sigiRequestRef = useRef<AbortController | null>(null);
   const autoLoadedSymbolRef = useRef("");
-
-  useEffect(() => {
-    const mediaQuery = window.matchMedia("(max-width: 767px)");
-    const sync = () => setIsMobile(mediaQuery.matches);
-    sync();
-    mediaQuery.addEventListener("change", sync);
-    return () => mediaQuery.removeEventListener("change", sync);
-  }, []);
 
   const evaluate = useCallback(async (nextSymbol: string, updateUrl = true) => {
     const symbol = normalizeSymbol(nextSymbol);
@@ -393,6 +387,9 @@ export default function MobileVision({
         <div className="space-y-3 px-3 py-3">
           {loading ? <Evaluating symbol={requestedSymbol} hasData={Boolean(data)} /> : null}
           {error ? <ErrorCard message={error} /> : null}
+          {hasMarketIntelligenceAccess ? (
+            <SectorPulseReadings activeSymbol={data?.stock.symbol ?? null} onSelect={(symbol) => void evaluate(symbol)} />
+          ) : null}
           {!data && !loading && !error ? (
             <MobilePanel eyebrow="Stock Intelligence">
               <p className="text-sm leading-6 text-slate-400">Search a ticker to load its verified Pulse, live price, FutureMap, and evidence.</p>

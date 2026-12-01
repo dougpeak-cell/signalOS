@@ -954,6 +954,15 @@ export default function VisionPage() {
   const [futureMapLoading, setFutureMapLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [mobileVisionMode, setMobileVisionMode] = useState<"stock" | "market">("stock");
+  const [isMobile, setIsMobile] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 767px)");
+    const sync = () => setIsMobile(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
 
   const [selectedSectorWindow, setSelectedSectorWindow] = useState<
     "Today" | "Week" | "Month" | "Year"
@@ -1312,6 +1321,7 @@ export default function VisionPage() {
       <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_18%_0%,rgba(14,165,233,0.12),transparent_34%),radial-gradient(circle_at_85%_18%,rgba(45,212,191,0.075),transparent_31%)]" />
 
       <MobileVision
+        isMobile={isMobile === true}
         defaultSymbol={activeSymbol}
         hasMarketIntelligenceAccess={hasVisionAccess}
         mode={mobileVisionMode}
@@ -1444,12 +1454,12 @@ export default function VisionPage() {
           </div>
         ) : null}
 
-        <div className="mt-5">
+        {isMobile === false || (isMobile && mobileVisionMode === "market" && hasVisionAccess) ? <div className="mt-5">
           <SectorPulseReadings
             activeSymbol={activeSymbol}
             onSelect={setViewedSymbol}
           />
-        </div>
+        </div> : null}
 
         {loadError ? (
           <div className="mt-5 rounded-2xl border border-rose-400/20 bg-rose-500/5.5 p-4">

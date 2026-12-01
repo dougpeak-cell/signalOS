@@ -3,6 +3,11 @@ import { resolveMarketTickerAlias } from "@/lib/market/indexAliases";
 
 export { FmpDataError };
 
+const exchangeClock = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit",
+  hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+});
+
 export type MarketBar = {
   timestamp: number;
   open: number;
@@ -42,20 +47,16 @@ export function parseFmpDate(value: unknown): number | null {
   const [, year, month, day, hour, minute, second] = match;
   const wallTime = Date.UTC(+year, +month - 1, +day, +hour, +minute, +second);
   let timestamp = wallTime;
-  const formatter = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit",
-    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
-  });
   for (let index = 0; index < 2; index++) {
-    const parts = Object.fromEntries(formatter.formatToParts(timestamp).map((part) => [part.type, part.value]));
+    const parts = Object.fromEntries(exchangeClock.formatToParts(timestamp).map((part) => [part.type, part.value]));
     const represented = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute, +parts.second);
     timestamp += wallTime - represented;
   }
   return timestamp;
 }
 
-export async function getFmpQuoteMap(tickers: string[]): Promise<Map<string, FmpRow>> {
-  const symbols = [...new Set(tickers.map(fmpSymbol).filter(Boolean))];
+export async function getFmpQuoteMap(tickers: string[], listedStocks = false): Promise<Map<string, FmpRow>> {
+  const symbols = [...new Set((listedStocks ? tickers : tickers.map(fmpSymbol)).filter(Boolean))];
   const result = new Map<string, FmpRow>();
   for (let index = 0; index < symbols.length; index += 50) {
     const batch = symbols.slice(index, index + 50);
@@ -104,6 +105,7 @@ export async function getFmpBars(
   from: string,
   to: string,
   interval = "1d",
+  listedStock = false,
 ): Promise<MarketBar[]> {
   const intervals: Record<string, [string, number | null]> = {
     "1m": ["1min", null], "2m": ["1min", 2], "3m": ["1min", 3],
@@ -133,7 +135,7 @@ export async function getFmpBars(
   for (let index = 0; index < requests.length; index += 5) {
     const groups = await Promise.all(requests.slice(index, index + 5).map((range) => fetchFmpRows(
       resolution === "daily" ? "historical-price-eod/full" : `historical-chart/${resolution}`,
-      { symbol: fmpSymbol(ticker), ...range },
+      { symbol: listedStock ? ticker : fmpSymbol(ticker), ...range },
       resolution === "daily" ? 300 : range.to < today ? 3600 : 30,
     )));
     rows.push(...groups.flat());

@@ -53,8 +53,18 @@ describe("FMP market-data migration", () => {
         { date: "2026-11-13 09:32:00", open: null, high: 1, low: 0, close: 0 },
       ];
     });
+
     const bars = await getFmpBars("AAPL", "2026-11-13", "2026-11-13", "2m");
     expect(bars).toEqual([{ timestamp: Date.parse("2026-11-13T14:30:00Z"), open: 10, high: 14, low: 9, close: 13, volume: 300 }]);
+  });
+
+  it("does not substitute an index for an explicitly listed stock ticker", async () => {
+    provider((url) => {
+      expect(url.searchParams.get("symbol")).toBe("DOW");
+      return url.pathname.endsWith("/quote") ? [{ symbol: "DOW", price: 40 }] : [];
+    });
+    expect((await getFmpQuoteMap(["DOW"], true)).get("DOW")?.price).toBe(40);
+    await getFmpBars("DOW", "2026-11-13", "2026-11-13", "1d", true);
   });
 
   it("queries intraday days separately so an empty current day cannot hide earlier sessions", async () => {

@@ -1,23 +1,38 @@
 import { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildSectorPulseReadings, getSectorPulseCandidates, type SectorPulseReadings } from "@/lib/vision/sector-pulse";
 
 vi.mock("@/lib/amsa/get-current-stock-pulse", () => ({ resolveCurrentStockPulse: vi.fn() }));
+const latest = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/supabase/server", () => ({
+  createSupabaseAdminClient: () => ({ from: () => ({ select: () => ({ eq: () => ({ maybeSingle: latest }) }) }) }),
+}));
 vi.mock("@/lib/vision/sector-pulse", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/vision/sector-pulse")>(),
   buildSectorPulseReadings: vi.fn(),
 }));
 
 beforeEach(() => {
+  vi.stubEnv("VISION_LISTED_PULSE_ENABLED", "false");
   vi.resetModules();
   vi.clearAllMocks();
 });
+afterEach(() => vi.unstubAllEnvs());
 
 function request(sector: string): NextRequest {
   return new NextRequest(`http://localhost/api/vision/sector-pulse?sector=${encodeURIComponent(sector)}`);
 }
 
 describe("sector Pulse endpoint", () => {
+  it("serves published rankings without scoring on demand or hiding missing publications", async () => {
+    vi.stubEnv("VISION_LISTED_PULSE_ENABLED", "true");
+    const { GET } = await import("./route");
+    const payload = { sector: "Materials", readings: [], listedSession: { date: "2026-12-01", mode: "intraday" } };
+    latest.mockResolvedValueOnce({ data: { payload }, error: null }).mockResolvedValueOnce({ data: null, error: null });
+    expect(await (await GET(request("Materials"))).json()).toEqual(payload);
+    expect((await GET(request("Materials"))).status).toBe(503);
+    expect(buildSectorPulseReadings).not.toHaveBeenCalled();
+  });
   it("rejects unsupported sectors without fetching the universe", async () => {
     const { GET } = await import("./route");
     const response = await GET(request("Not a sector"));

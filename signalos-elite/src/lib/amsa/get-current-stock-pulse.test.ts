@@ -42,6 +42,18 @@ describe("getCurrentStockPulse", () => {
     );
   });
 
+  it("uses only the supplied provisional bar for today's intraday reading", async () => {
+    const now = new Date("2026-07-30T18:00:00Z");
+    const bar = { ...bars.at(-1)!, time: "2026-07-30" };
+    const result = await getCurrentStockPulse("DLR", {
+      bars: [...bars, { ...bar, close: 999 }], now, sessionBar: { bar, asOf: now.toISOString() },
+    });
+    expect(result).toMatchObject({ readingType: "live", sessionDate: bar.time, asOf: now.toISOString() });
+    await expect(getCurrentStockPulse("DLR", {
+      bars, now, sessionBar: { bar: bars.at(-1)!, asOf: now.toISOString() },
+    })).rejects.toThrow("Intraday session");
+  });
+
   it("excludes the current daily bar before the regular session closes", async () => {
     const completedBars = bars.slice(0, -1);
     const formingBar = {

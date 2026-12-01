@@ -11,6 +11,7 @@ type NavItem = {
   href: string;
   icon: React.ReactNode;
   activePaths: string[];
+  anchor?: string;
   featured?: boolean;
 };
 
@@ -43,7 +44,8 @@ const baseNavItems: NavItem[] = [
 
 const visionNavItem: NavItem = {
   label: "Pulse",
-  href: "/pulse",
+  href: "/pulse/readings",
+  anchor: "#pulse-readings",
   activePaths: ["/", "/pulse", "/vision"],
   icon: <Activity className="h-6 w-6" />,
   featured: true,
@@ -106,7 +108,7 @@ export default function MobileBottomNav({
           return (
             <Link
               key={item.label}
-              href={withPreviewParam(item.href)}
+              href={withPreviewParam(item.href) + (item.anchor ?? "")}
               aria-label={item.label}
               aria-current={active ? "page" : undefined}
               className={[

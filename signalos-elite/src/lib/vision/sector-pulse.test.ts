@@ -26,10 +26,10 @@ async function reading(score: number): Promise<ResolvedCurrentStockPulse> {
 afterEach(() => vi.restoreAllMocks());
 
 describe("sector Pulse readings", () => {
-  it("uses the shared screener universe with at least eight candidates in every sector and no cross-sector duplicates", () => {
+  it("uses the shared screener universe with at least thirty candidates in every sector and no cross-sector duplicates", () => {
     const candidates = PULSE_SECTORS.flatMap((sector) => {
       const stocks = getSectorPulseCandidates(sector);
-      expect(stocks.length).toBeGreaterThanOrEqual(8);
+      expect(stocks.length).toBeGreaterThanOrEqual(30);
       expect(stocks.every((stock) => stock.sector === sector)).toBe(true);
       return stocks;
     });
@@ -38,9 +38,9 @@ describe("sector Pulse readings", () => {
     expect(getSectorPulseCandidates("Consumer Discretionary").some((stock) => stock.ticker === "DIS")).toBe(false);
   });
 
-  it("evaluates the full sector before selecting exactly eight by raw Pulse, with deterministic ties", async () => {
+  it("evaluates the full sector before selecting the top thirty by raw Pulse, with deterministic ties", async () => {
     const base = await reading(60);
-    const candidates = Array.from({ length: 11 }, (_, index) => ({
+    const candidates = Array.from({ length: 35 }, (_, index) => ({
       ticker: `STK${index}`, sector: "Technology",
       score: 100 - index, conviction: 1,
     }));
@@ -51,18 +51,18 @@ describe("sector Pulse readings", () => {
       peak = Math.max(peak, active);
       await Promise.resolve();
       active--;
-      const score = symbol === "STK9" ? 90.2 : symbol === "STK10" ? 90.1 : 70;
+      const score = symbol === "STK34" ? 90.2 : symbol === "STK33" ? 90.1 : 70;
       return { ...base, current: { ...base.current, rawPulse: score } };
     });
     const result = await buildSectorPulseReadings(candidates, "Technology", readPulse);
 
-    expect(readPulse).toHaveBeenCalledTimes(11);
+    expect(readPulse).toHaveBeenCalledTimes(35);
     expect(peak).toBe(6);
-    expect(result.readings).toHaveLength(8);
+    expect(result.readings).toHaveLength(30);
     expect(result.readings.map((stock) => stock.symbol)).toEqual([
-      "STK9", "STK10", "STK0", "STK1", "STK2", "STK3", "STK4", "STK5",
+      "STK34", "STK33", ...candidates.slice(0, 33).map(({ ticker }) => ticker).sort().slice(0, 28),
     ]);
-    expect(result).toMatchObject({ candidateCount: 11, availableCount: 11, unavailableCount: 0 });
+    expect(result).toMatchObject({ candidateCount: 35, availableCount: 35, unavailableCount: 0 });
     expect(candidates[0].ticker).toBe("STK0");
   });
 

@@ -397,6 +397,7 @@ Production compilation is checked with `npm run build`.
 ## Mobile Pulse
 
 - Phone visitors start with public Pulse search at `/`; `/pulse?symbol=NVDA` opens a specific stock without signup. Desktop landing content stays separate.
+- The center **Pulse** tab opens Pulse Score Readings first. Selecting a ranked stock opens its individual Pulse; public symbol search remains available at `/pulse`. Rankings use the same membership and preview access as Vision.
 - Watchlist condensed view does not display a Watchlist Pulse summary. In Detail View, each stock has a **Check Pulse** action that opens `/pulse?symbol=...` for that stock; existing Detail View subscription access is unchanged.
 - Stock Pulse blends 75% completed-session technical AMSA and 25% sector-relative fundamentals when fundamentals are calculable. Technical-only fallbacks are labeled explicitly. Heartbeat, movement, and DNA comparisons require source-distinct verified daily snapshots from a comparable scoring model and basis. Missing history never produces example scores or a synthetic waveform.
 - Save and install actions appear after a successful reading. The web manifest starts installed apps at `/pulse` and provides 192px and 512px PNG icons. Installation depends on browser support; this is not an offline mode.
@@ -406,10 +407,18 @@ Production compilation is checked with `npm run build`.
 
 ## Vision Sector Pulse Readings
 
-- Vision's Market Intelligence view replaces the featured leader and leader history with sector tabs and up to eight stocks per sector, ranked by blended stock Pulse (ticker breaks ties).
-- `/api/vision/sector-pulse?sector=Technology` evaluates the selected sector across the existing screener sector stock lists, independently of discovery and qualified opportunity shortlists. Stocks appearing in multiple sector lists use their first primary sector. It is not a whole-market screener. Results are cached for 60 seconds with at most six concurrent Pulse calculations per request.
+- On desktop Vision and in mobile Stock Intelligence, each sector opens with eight stocks. **Show more stocks** reveals the remaining verified readings, up to 30 per sector, ranked by blended stock Pulse (ticker breaks ties).
+- `/api/vision/sector-pulse?sector=Technology` evaluates the selected sector's screener list plus additional Vision candidates. This does not change the fundamentals peer lists. Stocks appearing in multiple sector lists use their first primary sector. It is not a whole-market screener. Results are cached for 60 seconds with at most six concurrent Pulse calculations per request.
 - The table shows verified close, blended Pulse, original technical AMSA, Fundamentals, P/E, PEG, moving-average alignment, trend, volume, range, risk control, confidence, and each technical session's timestamp. Selecting a stock reveals its sector-relative valuation breakdown. Unavailable data is never replaced with example grades.
-- Counts disclose available and failed readings; sectors with fewer than eight readings show fewer rows. Selecting a stock opens its existing Vision analysis. Phone stock mode remains unchanged; sector readings are in Market Intelligence.
+- Counts distinguish visible, available, tracked, and unavailable readings. Selecting a stock opens its Vision analysis. Sector readings in mobile Stock Intelligence and Market Intelligence require the existing Market Intelligence access.
+
+### Expanding Vision to U.S.-listed common stocks
+
+- The listed-stock worker intersects Nasdaq Trader's `nasdaqtraded.txt` directory (listing exchanges Q, N and A) with FMP's active company screener, without price, volume or market-cap floors. It requires a recognized common/ordinary share description, a supported sector, and explicit non-fund/non-ETF flags. OTC, test issues, depositary receipts, preferred shares, units, warrants and unconfirmed classifications are not ranked. Listings without usable scores are not filled with examples.
+- **Provision:** apply [the rankings migration](./supabase/migrations/20261201000000_vision_sector_rankings.sql) to the app's Supabase database. Configure GitHub Actions secrets `FMP_API_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, and `SUPABASE_SERVICE_ROLE_KEY`. Use a data plan permitting the screener, quotes, daily history and TTM ratios at this scale. Budget roughly one history and one ratios request per eligible symbol per scan, plus quote batches and peer data.
+- **Publish, then switch:** run the **Publish Vision listed-stock rankings** workflow manually during the session or after close on a trading weekday. Confirm all 11 sectors were published. Set the GitHub Actions variable `VISION_LISTED_PULSE_ENABLED=true` to schedule scans, and set the same server environment variable on the app and redeploy to serve the published results. Without the app flag, the existing curated rankings remain active. When enabled, missing or inaccessible snapshots return an explicit error, never a disguised curated ranking.
+- Scans are scheduled hourly at :15 from 14:15 through 20:15 UTC and again at 22:15 UTC on weekdays. Intraday scans use the current regular-session OHLCV quote (up to 20 minutes old) as a **provisional daily bar**, not a five-minute Pulse or verified close. Closing scans require daily bars for that session. Worker duration and provider delay affect publication latency. All 11 sector results publish together; if a sector has no usable readings or publication fails, the previous dated results stay available. Holidays do not produce new closing rankings.
+- For a local publication against an explicitly configured database: `npx tsx --env-file .env.local scripts/visionListedPulse.ts`. The web request only reads a sector's saved top 30; opening Vision does not trigger a market scan.
 
 ### Global stock fundamentals policy
 
