@@ -955,6 +955,7 @@ export default function VisionPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [mobileVisionMode, setMobileVisionMode] = useState<"stock" | "market">("stock");
   const [isMobile, setIsMobile] = useState<boolean | null>(null);
+  const showDesktopPanels = isMobile === false;
 
   useEffect(() => {
     const query = window.matchMedia("(max-width: 767px)");
@@ -1095,7 +1096,7 @@ export default function VisionPage() {
   }, [overview.stocks]);
 
   useEffect(() => {
-    if (!futureMapSymbols.length) {
+    if (!showDesktopPanels || !futureMapSymbols.length) {
       setFutureMapOpportunities([]);
       setFutureMapLoading(false);
       return;
@@ -1179,7 +1180,7 @@ export default function VisionPage() {
     return () => {
       controller.abort();
     };
-  }, [futureMapSymbols, overview.stocks]);
+  }, [futureMapSymbols, overview.stocks, showDesktopPanels]);
 
   const marketPulseChange = useMemo(() => {
     const current = overview.marketPulse?.score;
@@ -1317,7 +1318,7 @@ export default function VisionPage() {
 
   return (
     <main className="min-h-screen bg-black pb-28 text-white lg:pb-12">
-      <PullbackEvidence />
+      {(!isMobile || mobileVisionMode === "stock") && <PullbackEvidence />}
       <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_18%_0%,rgba(14,165,233,0.12),transparent_34%),radial-gradient(circle_at_85%_18%,rgba(45,212,191,0.075),transparent_31%)]" />
 
       <MobileVision
@@ -1354,6 +1355,7 @@ export default function VisionPage() {
         aria-disabled={!hasVisionAccess}
         className={`relative mx-auto max-w-375 px-3 py-5 sm:px-5 lg:px-8 lg:py-8 ${mobileVisionMode === "stock" || !hasVisionAccess ? "hidden md:block" : ""} ${!hasVisionAccess ? "md:pointer-events-none md:select-none md:opacity-45" : ""}`}
       >
+        {showDesktopPanels && <>
         <GlassPanel className="relative overflow-hidden p-5 sm:p-7 lg:p-9">
           <div className="pointer-events-none absolute -right-16 -top-32 h-96 w-96 rounded-full border border-cyan-300/10 bg-cyan-400/4.5" />
           <div className="pointer-events-none absolute right-20 top-14 h-44 w-44 rounded-full border border-cyan-300/10" />
@@ -1454,12 +1456,13 @@ export default function VisionPage() {
           </div>
         ) : null}
 
-        {isMobile === false || (isMobile && mobileVisionMode === "market" && hasVisionAccess) ? <div className="mt-5">
+        <div className="mt-5">
           <SectorPulseReadings
             activeSymbol={activeSymbol}
             onSelect={setViewedSymbol}
           />
-        </div> : null}
+        </div>
+        </>}
 
         {loadError ? (
           <div className="mt-5 rounded-2xl border border-rose-400/20 bg-rose-500/5.5 p-4">
@@ -1477,11 +1480,11 @@ export default function VisionPage() {
           </div>
         ) : null}
 
-        <div className="mt-5">
+        {showDesktopPanels && <div className="mt-5">
           <SigiPulseCard
             symbol={activeSymbol ?? "NVDA"}
           />
-        </div>
+        </div>}
 
         <div className="mt-5 grid gap-5 xl:grid-cols-[0.72fr_1.28fr]">
           <GlassPanel className="p-5 sm:p-6">
@@ -1537,6 +1540,7 @@ export default function VisionPage() {
           </GlassPanel>
 
           <GlassPanel className="p-5 sm:p-6">
+            {showDesktopPanels && <>
             <SectionHeading
               eyebrow="Sigi intelligence"
               title={overview.intelligence?.headline ?? "What the Pulse is telling us"}
@@ -1583,7 +1587,8 @@ export default function VisionPage() {
               </div>
             )}
 
-            <div className="mt-5">
+            </>}
+            <div className={showDesktopPanels ? "mt-5" : undefined}>
               <p className="mb-3 text-[9px] uppercase tracking-[0.2em] text-cyan-300">
                 Market Pulse DNA
               </p>
@@ -1593,6 +1598,7 @@ export default function VisionPage() {
           </GlassPanel>
         </div>
 
+        {showDesktopPanels && <>
         {hasVisionAccess && (
           <div className="mt-5">
             <ResearchAlignment symbol={activeSymbol} searchable desktopOnly />
@@ -1640,6 +1646,7 @@ export default function VisionPage() {
           )}
         </GlassPanel>
 
+        </>}
         <GlassPanel className="mt-5 p-5 sm:p-6">
           <SectionHeading
             eyebrow="Market rotation"
@@ -1697,7 +1704,7 @@ export default function VisionPage() {
             STOCK PULSE · HEARTBEAT · DNA
         ================================================= */}
 
-        {loading || overview.stocks.length > 0 ? (
+        {showDesktopPanels && (loading || overview.stocks.length > 0) ? (
           <GlassPanel className="mt-5 p-5 sm:p-6 lg:p-7">
             <StockPulseExperience
               stocks={overview.stocks}
@@ -1790,6 +1797,7 @@ export default function VisionPage() {
           )}
         </GlassPanel>
 
+        {showDesktopPanels && <>
         {overview.watchlistChanges.length ? (
         <GlassPanel className="mt-5 p-5 sm:p-6">
           <SectionHeading
@@ -2010,6 +2018,7 @@ export default function VisionPage() {
           ) : null}
         </GlassPanel>
 
+        </>}
         <p className="mx-auto mt-6 max-w-5xl text-center text-[10px] leading-5 text-slate-600">
           Sigi Pulse and AMSA provide educational market-state intelligence.
           Pulse readings, scenarios, scores, and probabilities are not

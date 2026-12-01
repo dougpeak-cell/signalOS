@@ -410,7 +410,7 @@ Production compilation is checked with `npm run build`.
 - On desktop Vision and in mobile Stock Intelligence, each sector opens with eight stocks. **Show more stocks** reveals the remaining verified readings, up to 30 per sector, ranked by blended stock Pulse (ticker breaks ties).
 - `/api/vision/sector-pulse?sector=Technology` evaluates the selected sector's screener list plus additional Vision candidates. This does not change the fundamentals peer lists. Stocks appearing in multiple sector lists use their first primary sector. It is not a whole-market screener. Results are cached for 60 seconds with at most six concurrent Pulse calculations per request.
 - The table shows verified close, blended Pulse, original technical AMSA, Fundamentals, P/E, PEG, moving-average alignment, trend, volume, range, risk control, confidence, and each technical session's timestamp. Selecting a stock reveals its sector-relative valuation breakdown. Unavailable data is never replaced with example grades.
-- Counts distinguish visible, available, tracked, and unavailable readings. Selecting a stock opens its Vision analysis. Sector readings in mobile Stock Intelligence and Market Intelligence require the existing Market Intelligence access.
+- Counts distinguish visible, available, tracked, and unavailable readings. Selecting a stock opens its Vision analysis. Mobile Stock Intelligence and the center Pulse tab retain the sector rankings with the existing access rules. Mobile Market Intelligence shows only AMSA Market State, Market Pulse DNA, Market Rotation, and Portfolio Pulse.
 
 ### Expanding Vision to U.S.-listed common stocks
 

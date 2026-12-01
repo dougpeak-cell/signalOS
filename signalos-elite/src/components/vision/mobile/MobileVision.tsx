@@ -308,8 +308,8 @@ export default function MobileVision({
     <section className="md:hidden">
       <div className="border-b border-cyan-300/15 bg-[#020a12] px-4 pb-4 pt-5">
         <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-cyan-300">Sigi Vision</p>
-        <h1 className="mt-1 text-2xl font-semibold text-white">Stock Intelligence</h1>
-        <p className="mt-1 text-sm text-slate-400">Type any stock. See its Pulse. Understand why.</p>
+        <h1 className="mt-1 text-2xl font-semibold text-white">{mode === "stock" ? "Stock Intelligence" : "Market Intelligence"}</h1>
+        {mode === "stock" && <p className="mt-1 text-sm text-slate-400">Type any stock. See its Pulse. Understand why.</p>}
 
         {mode === "stock" && workspaceSymbol ? (
           <Link
