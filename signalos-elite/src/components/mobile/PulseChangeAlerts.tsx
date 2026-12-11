@@ -109,7 +109,7 @@ export default function PulseChangeAlerts(): ReactElement | null {
 
   if (!enabled || !alert) return null;
   return (
-    <aside role="status" aria-label="Sigi Pulse Update" className="fixed inset-x-4 top-[max(1rem,env(safe-area-inset-top))] z-80 mx-auto flex max-w-md items-start gap-3 rounded-lg border border-teal-200/30 bg-[#102624] p-4 text-white shadow-xl">
+    <aside role="status" aria-label="Sigi Pulse Update" className="fixed inset-x-4 top-[max(1rem,env(safe-area-inset-top))] z-110 mx-auto flex max-w-md items-start gap-3 rounded-lg border border-teal-200/30 bg-[#102624] p-4 text-white shadow-xl">
       <Bell className="mt-1 size-5 shrink-0 text-teal-200" />
       <div className="min-w-0 flex-1"><p className="text-sm font-semibold">Sigi Pulse Update &middot; {alert.symbol}</p><p className="mt-1 text-xs leading-5 text-white/70">Its verified Pulse shifted from {alert.previous} to {alert.current}.</p><Link href={`/pulse?symbol=${encodeURIComponent(alert.symbol)}`} onClick={() => setAlert(null)} className="mt-2 inline-flex min-h-11 items-center text-xs font-semibold text-teal-200">See what changed in its DNA</Link></div>
       <button type="button" onClick={() => setAlert(null)} aria-label="Dismiss Pulse alert" title="Dismiss alert" className="flex size-11 shrink-0 items-center justify-center"><X className="size-4" /></button>

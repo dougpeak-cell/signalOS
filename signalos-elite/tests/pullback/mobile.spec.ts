@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { event, item } from "./fixtures";
+import type { AMSAPulseSnapshot } from "../../src/lib/amsa/types";
+import { PULSE_ALERT_PREFERENCE_EVENT, PULSE_ALERT_PREFERENCE_KEY } from "../../src/lib/amsa/evolution/mobilePulse";
 
 async function acknowledgeLegal(page: Page): Promise<void> {
   await expect(page.getByRole("heading", { name: "Before you continue", exact: true })).toBeVisible();
@@ -48,6 +50,51 @@ for (const device of [
 ]) {
   test.describe(`Score alerts on ${device.name}`, () => {
     test.use({ viewport: device.viewport, isMobile: device.isMobile, hasTouch: device.hasTouch });
+
+    test("shows the complete stock Pulse popup above the sticky header", async ({ page }) => {
+      await mockStockAlerts(page);
+      const snapshots: AMSAPulseSnapshot[] = [
+        { entityType: "stock", entityKey: "NVDA", frequency: "daily", score: 40, confidence: 90,
+          components: [], reasons: [], warnings: [], metadata: { verified: true },
+          sourceUpdatedAt: "2026-10-15T20:00:00Z", calculatedAt: "2026-10-15T20:01:00Z" },
+        { entityType: "stock", entityKey: "NVDA", frequency: "daily", score: 24, confidence: 90,
+          components: [], reasons: [], warnings: [], metadata: { verified: true },
+          sourceUpdatedAt: "2026-10-16T20:00:00Z", calculatedAt: "2026-10-16T20:01:00Z" },
+      ];
+      await page.route("**/api/amsa/evolution/stock/**", (route) => route.fulfill({
+        json: { snapshots: route.request().url().includes("/NVDA?") ? snapshots : [] },
+      }));
+      await page.goto("/today?previewPlan=pro");
+      await acknowledgeLegal(page);
+      await page.evaluate(({ key, event }) => {
+        localStorage.setItem("signalos.pulse.alerts.history.v1", JSON.stringify({
+          NVDA: { source: "2026-10-15T20:00:00Z", notifiedAt: null },
+        }));
+        localStorage.setItem(key, "1");
+        window.dispatchEvent(new Event(event));
+      }, { key: PULSE_ALERT_PREFERENCE_KEY, event: PULSE_ALERT_PREFERENCE_EVENT });
+      const popup = page.getByRole("status", { name: "Sigi Pulse Update", exact: true });
+      await expect(popup).toBeVisible();
+      await expect(popup).toContainText("Its verified Pulse shifted from 40 to 24.");
+      const bounds = await popup.boundingBox();
+      expect(bounds).toBeTruthy();
+      expect(bounds!.y).toBeGreaterThanOrEqual(0);
+      expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(device.viewport.height);
+      for (const element of [
+        popup.getByText("Sigi Pulse Update · NVDA", { exact: true }),
+        popup.getByRole("link", { name: "See what changed in its DNA" }),
+        popup.getByRole("button", { name: "Dismiss Pulse alert" }),
+      ]) {
+        await expect(element).toBeVisible();
+        expect(await element.evaluate((node) => {
+          const rect = node.getBoundingClientRect();
+          const topmost = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+          return topmost !== null && node.contains(topmost);
+        })).toBe(true);
+      }
+      await popup.getByRole("button", { name: "Dismiss Pulse alert" }).click();
+      await expect(popup).toHaveCount(0);
+    });
 
     test("groups exact score thresholds and daily movers, and updates header priority after watchlist edits", async ({ page }) => {
       await mockStockAlerts(page);
