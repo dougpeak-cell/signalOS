@@ -2,12 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import PulseScoringDetails from "@/components/amsa/PulseScoringDetails";
+import StockPulseScoreChart from "@/components/amsa/StockPulseScoreChart";
+import { loadStockPulseHistory } from "@/lib/amsa/evolution/loadStockPulseHistory";
+import type { AMSAPulseSnapshot } from "@/lib/amsa/types";
 import { formatMarketTimestamp } from "@/lib/market/formatMarketTimestamp";
 import {
   MAX_SECTOR_READINGS,
   PULSE_SCORE_COLUMNS,
   PULSE_SECTORS,
   type PulseSector,
+  type SectorPulseReading,
   type SectorPulseReadings as Readings,
 } from "@/lib/vision/sector-pulse";
 
@@ -15,6 +19,23 @@ type Props = {
   activeSymbol: string | null;
   onSelect: (symbol: string) => void;
 };
+
+function SelectedScoreChart({ reading }: { reading: SectorPulseReading }): React.JSX.Element {
+  const [history, setHistory] = useState<AMSAPulseSnapshot[] | null>(null);
+  const [error, setError] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]);
+    loadStockPulseHistory(reading.symbol, reading.scoring, signal).then((points) => {
+      if (!controller.signal.aborted) setHistory(points);
+    }).catch(() => {
+      if (!controller.signal.aborted) setError(true);
+    });
+    return () => controller.abort();
+  }, [reading.symbol, reading.scoring]);
+  return <StockPulseScoreChart symbol={reading.symbol} score={reading.score} label={reading.state}
+    history={history ?? []} loading={!history && !error} error={error} />;
+}
 
 function ScoreBadge({ score }: { score: number | undefined }): React.JSX.Element {
   const tone = score === undefined ? "bg-white/5 text-slate-500"
@@ -215,7 +236,10 @@ export default function SectorPulseReadings({ activeSymbol, onSelect }: Props): 
                 </button>
               ) : null}
               {selectedReading ? <div className="p-5 sm:px-6">
-                <p className="mb-2 text-xs text-slate-400">Select a stock above to inspect its fundamentals.</p>
+                <p className="mb-2 text-xs text-slate-400">Select a stock above to explore its Pulse history and fundamentals.</p>
+                {selectedReading.symbol === activeSymbol && <div className="mb-3">
+                  <SelectedScoreChart key={selectedReading.symbol} reading={selectedReading} />
+                </div>}
                 <PulseScoringDetails symbol={selectedReading.symbol} scoring={selectedReading.scoring} />
               </div> : null}
               </>

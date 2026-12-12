@@ -6,7 +6,9 @@ import { Suspense, useEffect, useEffectEvent, useRef, useState, type FormEvent, 
 import { useSyncedWatchlist } from "@/hooks/useSyncedWatchlist";
 import type { AMSAPulseSnapshot, AMSAStockPulse } from "@/lib/amsa/types";
 import type { CurrentStockPulse } from "@/lib/amsa/get-current-stock-pulse";
-import { distinctVerifiedStockReadings, PULSE_ALERT_PREFERENCE_EVENT, PULSE_ALERT_PREFERENCE_KEY } from "@/lib/amsa/evolution/mobilePulse";
+import { PULSE_ALERT_PREFERENCE_EVENT, PULSE_ALERT_PREFERENCE_KEY } from "@/lib/amsa/evolution/mobilePulse";
+import { loadStockPulseHistory } from "@/lib/amsa/evolution/loadStockPulseHistory";
+import StockPulseScoreChart from "@/components/amsa/StockPulseScoreChart";
 import { detectPulseChanges } from "@/lib/amsa/evolution/changeDetection";
 import MobileSigiSheet from "@/components/shell/MobileSigiSheet";
 import { openMobileSigiSheet } from "@/components/shell/mobileSigiSheetEvents";
@@ -112,16 +114,7 @@ export default function MobilePulseExperience({ initialSymbol = "" }: { initialS
       window.clearTimeout(timeout);
       const historyTimeout = window.setTimeout(() => controller.abort(), 15_000);
       try {
-        const historyResponse = await fetch(
-          `/api/amsa/evolution/stock/${encodeURIComponent(symbol)}?frequency=daily&limit=30`,
-          { cache: "no-store", signal: controller.signal },
-        );
-        if (!historyResponse.ok) throw new Error("History unavailable");
-        const history = await historyResponse.json() as { snapshots?: AMSAPulseSnapshot[] };
-        const historyReadings = distinctVerifiedStockReadings(history.snapshots ?? []);
-        const verified = payload.scoring ? historyReadings.slice(historyReadings.findLastIndex((snapshot) =>
-          snapshot.metadata.scoringVersion !== payload.scoring?.version ||
-          snapshot.metadata.scoringBasis !== payload.scoring?.basis) + 1) : historyReadings;
+        const verified = await loadStockPulseHistory(symbol, payload.scoring, controller.signal);
         if (!controller.signal.aborted) setSnapshots(verified);
       } catch {
         if (requestRef.current === controller) setHistoryError(true);
@@ -182,14 +175,11 @@ export default function MobilePulseExperience({ initialSymbol = "" }: { initialS
   const latest = snapshots.at(-1);
   const previous = snapshots.at(-2);
   const delta = latest && previous ? Number(latest.score) - Number(previous.score) : null;
-  const currentDelta = reading && latest?.sourceUpdatedAt?.slice(0, 10) === reading.sessionDate &&
+  const currentDelta = reading && latest && latest.sourceUpdatedAt?.slice(0, 10) === reading.sessionDate &&
     Math.round(latest.score!) === reading.displayPulse ? delta : null;
   const changes = latest && previous ? detectPulseChanges(latest, previous).componentChanges
     .filter((change) => change.change !== null && change.change !== 0)
     .sort((first, second) => Math.abs(second.change!) - Math.abs(first.change!)) : [];
-  const heartbeat = snapshots.length >= 2 ? snapshots.map((point, index) =>
-    `${index === 0 ? "M" : "L"} ${12 + index / (snapshots.length - 1) * 576} ${136 - Number(point.score) * 1.12}`,
-  ).join(" ") : null;
   const saved = reading ? hasTicker(reading.symbol) : false;
   const factors = reading?.pulse.components.filter((component) =>
     ["trend", "movingAverage", "volume", "range", "risk"].includes(component.component),
@@ -238,14 +228,9 @@ export default function MobilePulseExperience({ initialSymbol = "" }: { initialS
           {reading ? <p className="mt-3 flex items-start gap-1.5 text-[10px] leading-4 text-white/50"><ShieldCheck className="size-3.5 shrink-0 text-teal-200" />As of {timestamp(reading.asOf)}{reading.pulse.status === "partial" ? " · Partial coverage" : ""}</p> : <div className="mt-5 flex items-center gap-3 border-l-2 border-teal-200/60 py-2 pl-3 text-sm text-white/60"><Activity className="size-6 shrink-0 text-teal-200" />{loading ? "Checking verified market data..." : "Price tells you what. Pulse helps you understand why."}</div>}
 
           {reading ? <div className="mt-3"><PulseScoringDetails symbol={reading.symbol} scoring={reading.scoring} /></div> : null}
-          <div className="mt-6 flex items-center justify-between gap-3"><h2 className="text-sm font-semibold">Pulse Heartbeat</h2><span className="text-[10px] text-white/45">Verified history only</span></div>
-          <div className="relative mt-3 overflow-hidden rounded-lg border border-white/5 bg-[#08181c]">
-            <svg viewBox="0 0 600 160" role="img" aria-label={heartbeat ? `${reading?.symbol} verified Pulse history, ${snapshots.length} readings, oldest to newest` : "No verified Heartbeat history displayed"} className="block aspect-15/4 w-full">
-              {[24, 80, 136].map((height) => <path key={height} d={`M 12 ${height} H 588`} stroke="#29454a" strokeDasharray="5 9" fill="none" />)}
-              {heartbeat && <><path d={heartbeat} stroke="#66e4ce" strokeWidth="3" fill="none" strokeLinejoin="round" strokeLinecap="round" /><circle cx="588" cy={136 - Number(latest?.score) * 1.12} r="5" fill="#66e4ce" /></>}
-            </svg>
-            <p className="px-3 pb-3 text-center text-[10px] leading-4 text-white/45">{historyLoading ? "Loading verified history..." : historyError ? "History is temporarily unavailable. Your current reading is shown above." : heartbeat ? `${timestamp(snapshots[0].calculatedAt)} to ${timestamp(latest!.calculatedAt)}` : "Heartbeat appears after two distinct verified readings."}</p>
-          </div>
+          {reading && reading.displayPulse !== null && <div className="mt-6"><StockPulseScoreChart key={reading.symbol}
+            symbol={reading.symbol} score={reading.displayPulse} label={reading.label ?? "Pulse"} history={snapshots}
+            loading={historyLoading} error={historyError} /></div>}
 
           <div className="mt-6 flex items-center justify-between"><h2 className="text-sm font-semibold">Pulse DNA</h2><ChevronDown className="size-4 text-white/40" /></div>
           {factors.length ? <div className="mt-4 space-y-1">{factors.map((factor) => <details key={factor.component} className="group">

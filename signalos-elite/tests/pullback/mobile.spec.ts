@@ -51,6 +51,45 @@ for (const device of [
   test.describe(`Score alerts on ${device.name}`, () => {
     test.use({ viewport: device.viewport, isMobile: device.isMobile, hasTouch: device.hasTouch });
 
+    test("plots verified score history for the selected stock", async ({ page }) => {
+      await mockStockAlerts(page);
+      const symbol = "MSFT";
+      const dates = ["2026-10-10", "2026-12-01", "2026-12-10"];
+      const asOf = `${dates[2]}T21:00:00Z`;
+      await page.route("**/api/amsa/evolution/stock/MSFT?*", (route) => route.fulfill({ json: {
+        snapshots: dates.map((date, index) => ({ entityKey: symbol, entityType: "stock", frequency: "daily",
+          confidence: 90, components: [], reasons: [], warnings: [], calculatedAt: `${date}T22:00:00Z`,
+          sourceUpdatedAt: `${date}T21:00:00Z`, score: 60 + index * 5, metadata: { verified: true } } satisfies AMSAPulseSnapshot)),
+      } }));
+      if (device.isMobile) {
+        await page.route("**/api/amsa/MSFT", (route) => route.fulfill({ json: { symbol, asOf,
+          readingType: "verified_daily", sessionDate: dates[2], displayPulse: 70, label: "Constructive",
+          pulse: { status: "ready", components: [], reasons: [], warnings: [], invalidationConditions: [] } } }));
+        await page.goto("/pulse");
+        await expect(alertButton(page)).toHaveAttribute("aria-label", /Alerts: 3 stocks/);
+        await expect(page.getByRole("region", { name: `${symbol} Pulse score chart` })).toHaveCount(0);
+        await page.getByLabel("Search a stock symbol").fill(symbol);
+        await page.getByRole("button", { name: "Explore", exact: true }).click();
+      } else {
+        await page.route("**/api/vision/sector-pulse?*", (route) => route.fulfill({ json: {
+          sector: "Technology", generatedAt: asOf, candidateCount: 1, availableCount: 1, unavailableCount: 0,
+          readings: [{ symbol, company: "Microsoft", asOf, score: 70, state: "Constructive", components: {}, confidence: 90, close: 100 }],
+        } }));
+        await page.goto("/vision?previewPlan=pro");
+        await acknowledgeLegal(page);
+        await page.getByRole("button", { name: "MSFT Microsoft" }).click();
+      }
+      const chart = page.getByRole("region", { name: `${symbol} Pulse score chart` });
+      await expect(chart).toContainText("Constructive · 70/100");
+      await expect(chart.getByRole("img")).toHaveAccessibleName(/2 verified Pulse readings, from 65 to 70/);
+      await chart.getByRole("button", { name: "3M" }).click();
+      await expect(chart.getByRole("img")).toHaveAccessibleName(/3 verified Pulse readings, from 60 to 70/);
+      await chart.getByRole("button", { name: "1W" }).click();
+      await expect(chart.getByRole("status")).toContainText("two verified daily readings");
+      const box = await chart.boundingBox();
+      expect(box!.x + box!.width).toBeLessThanOrEqual(device.viewport.width);
+    });
+
     test("shows the complete stock Pulse popup above the sticky header", async ({ page }) => {
       await mockStockAlerts(page);
       const snapshots: AMSAPulseSnapshot[] = [
