@@ -1,7 +1,6 @@
 import OpenAI from "openai";
-import { earningsMarketDay } from "@/lib/market/upcomingEarnings";
+import { callDate, loadLatestCall } from "@/lib/experts/earnings";
 import { fetchFmpRows } from "@/lib/experts/fmpClient";
-import { isDate } from "@/lib/experts/hedgeFundInvestments";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
 const topics = ["Guidance", "Growth drivers", "Margin pressures", "Risks"] as const;
@@ -12,11 +11,6 @@ export function briefLimit(): number {
   const cents = Number(process.env.EARNINGS_MONTHLY_BUDGET_CENTS);
   return process.env.EARNINGS_TRANSCRIPT_USE_APPROVED === "true" && process.env.OPENAI_API_KEY &&
     Number.isSafeInteger(cents) && cents >= 10 && cents <= 2_147_483_647 ? Math.floor(cents / 10) : 0;
-}
-
-function callDate(value: unknown): string | null {
-  const date = typeof value === "string" ? value.split(/[T ]/)[0] : null;
-  return isDate(date) ? date : null;
 }
 
 export function verifyPoints(raw: unknown, lines: string[]): Point[] {
@@ -72,11 +66,7 @@ async function generate(content: string): Promise<Point[]> {
 export async function getEarningsBrief(symbol: string, user: string): Promise<BriefResult> {
   const limit = briefLimit();
   if (!limit) return { error: "Earnings briefs are not enabled." };
-  const today = earningsMarketDay(new Date());
-  const calls = await fetchFmpRows("earning-call-transcript-dates", { symbol }, 3600);
-  const latest = calls.map(row => ({ date: callDate(row.date), year: String(row.fiscalYear), quarter: String(row.quarter) }))
-    .filter(call => call.date && call.date <= today && /^\d{4}$/.test(call.year) && /^[1-4]$/.test(call.quarter))
-    .sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+  const latest = await loadLatestCall(symbol);
   if (!latest) return { error: "No published earnings call found." };
   const { year, quarter, date } = latest;
   const call = `${symbol} Q${quarter} FY${year} · ${date}`;

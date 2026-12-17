@@ -18,7 +18,11 @@ function compare(value: unknown, forecast: unknown) {
 }
 
 function report(row: FmpRow, date: string) {
-  return { date, eps: compare(row.epsActual, row.epsEstimated), revenue: compare(row.revenueActual, row.revenueEstimated) };
+  const currency = row.currency ?? row.reportedCurrency;
+  return {
+    date, currency: typeof currency === "string" && /^[A-Z]{3}$/.test(currency) ? currency : null,
+    eps: compare(row.epsActual, row.epsEstimated), revenue: compare(row.revenueActual, row.revenueEstimated),
+  };
 }
 
 export type EarningsReport = ReturnType<typeof report>;
@@ -35,20 +39,31 @@ function margin(row?: FmpRow) {
   return profit != null && sales != null && sales > 0 ? 100 * profit / sales : null;
 }
 
-function fundamentals(rows: FmpRow[], symbol: string, today: string) {
-  const quarters = rows.filter(row => row.symbol === symbol && isDate(row.date) && row.date <= today &&
+function quarterlyRows(rows: FmpRow[], symbol: string, today: string, history: EarningsReport[]) {
+  return rows.filter(row => row.symbol === symbol && isDate(row.date) && row.date <= today &&
     (row.filingDate == null || (isDate(row.filingDate) && row.filingDate <= today)) &&
     /^Q[1-4]$/.test(String(row.period)) && /^\d{4}$/.test(String(row.fiscalYear)))
-    .sort((a, b) => String(b.date).localeCompare(String(a.date)));
-  const latest = quarters[0];
-  if (!latest) return null;
-  const prior = quarters.find(row => row.period === latest.period && Number(row.fiscalYear) === Number(latest.fiscalYear) - 1 &&
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)))
+    .map(row => ({
+      row,
+      reportIndex: history.findIndex((item, index) => item.date >= String(row.date) &&
+        (!history[index + 1] || history[index + 1].date < String(row.date)) &&
+        item.revenue.actual != null && item.revenue.actual > 0 && item.revenue.actual === row.revenue),
+    }));
+}
+
+function fundamentals(quarters: ReturnType<typeof quarterlyRows>, history: EarningsReport[]) {
+  if (!quarters.length) return null;
+  const { row: latest, reportIndex } = quarters[0];
+  const prior = quarters.find(({ row }) => row.period === latest.period && Number(row.fiscalYear) === Number(latest.fiscalYear) - 1 &&
     typeof latest.reportedCurrency === "string" && /^[A-Z]{3}$/.test(latest.reportedCurrency) &&
-    row.reportedCurrency === latest.reportedCurrency);
+    row.reportedCurrency === latest.reportedCurrency)?.row;
   const currentMargin = margin(latest);
   const previousMargin = margin(prior);
   return {
     period: `${latest.period} FY${latest.fiscalYear}`, end: String(latest.date),
+    earlier: reportIndex > 0 || Boolean(history[1] && String(latest.date) <= history[1].date),
+    matched: reportIndex === 0,
     growth: compare(latest.revenue, prior?.revenue).percent,
     margin: currentMargin,
     marginChange: currentMargin != null && previousMargin != null ? currentMargin - previousMargin : null,
@@ -75,12 +90,41 @@ export function summarizeEarnings(symbol: string, today: string, events: FmpRow[
   const history = sorted.filter(item => item.date <= today && reported(item)).slice(0, 8);
   const recent = trackRecord(history.slice(0, 4), "eps");
   const earlier = trackRecord(history.slice(4), "eps");
+  const latest = history[0];
+  const next = sorted.filter(item => item.date >= today && !reported(item)).at(-1);
+  // FMP's calendar often omits currency. Only infer USD from corroborating statement revenue.
+  const quarters = quarterlyRows(statements, symbol, today, history);
+  const inferredUsd = quarters.some(item => item.reportIndex >= 0) && quarters.every(({ row }) => row.reportedCurrency === "USD") &&
+    !sorted.some(row => row.currency && row.currency !== "USD");
   return {
-    history, next: sorted.filter(item => item.date >= today && !reported(item)).at(-1),
+    history, next, inferredUsd,
+    justReported: latest?.date === today,
+    partial: Boolean(latest && (latest.eps.actual == null || latest.revenue.actual == null)),
     momentum: recent.total === 4 && earlier.total === 4 ? { recent: recent.beats, earlier: earlier.beats } : null,
     eps: trackRecord(history, "eps"), revenue: trackRecord(history, "revenue"),
-    quarter: fundamentals(statements, symbol, today),
+    quarter: fundamentals(quarters, history),
   };
+}
+
+export function callDate(value: unknown): string | null {
+  const date = typeof value === "string" ? value.split(/[T ]/)[0] : null;
+  return isDate(date) ? date : null;
+}
+
+export function latestCall(rows: FmpRow[], today: string): { date: string; year: string; quarter: string } | null {
+  const calls = rows.flatMap(row => {
+    const date = callDate(row.date);
+    const year = String(row.fiscalYear);
+    const quarter = String(row.quarter);
+    return date && date <= today && /^\d{4}$/.test(year) && /^[1-4]$/.test(quarter)
+      ? [{ date, year, quarter }] : [];
+  });
+  return calls.sort((a, b) => b.date.localeCompare(a.date))[0] ?? null;
+}
+
+export async function loadLatestCall(symbol: string): Promise<ReturnType<typeof latestCall>> {
+  const calls = await fetchFmpRows("earning-call-transcript-dates", { symbol }, 3600);
+  return latestCall(calls, earningsMarketDay(new Date()));
 }
 
 async function feed(path: string, params: Record<string, string>): Promise<FmpRow[]> {
