@@ -42,6 +42,25 @@ function alertButton(page: Page) {
   return page.locator('header a[href="/alerts"]:visible').first();
 }
 
+test("keeps the Healthy Wealth mission link tappable above the mobile menu", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 480 });
+  await page.goto("/today?previewPlan=pro");
+  await acknowledgeLegal(page);
+
+  const menu = page.getByRole("navigation", { name: "Mobile navigation" });
+  await expect(menu).toBeVisible();
+  await page.getByRole("main").getByRole("button", { name: "Healthy Wealth", exact: true }).tap();
+
+  const menuIsOnTop = await menu.evaluate((nav) => {
+    const { x, y, width, height } = nav.getBoundingClientRect();
+    return nav.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+  });
+  expect(menuIsOnTop).toBe(false);
+
+  await page.getByRole("link", { name: "Our Mission", exact: true }).tap();
+  await expect(page).toHaveURL(/\/about$/);
+});
+
 for (const device of [
   { name: "phone", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
   { name: "desktop", viewport: { width: 1440, height: 1000 }, isMobile: false, hasTouch: false },

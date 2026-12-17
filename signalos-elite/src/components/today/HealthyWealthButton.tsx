@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
 const DAILY_SCRIPTURE_RESET_HOUR = 4;
 
@@ -207,15 +208,15 @@ export function MobileHealthyWealthButton() {
         Healthy Wealth
       </button>
 
-      {open ? (
-        <>
+      {open ? createPortal(
+        <div className="fixed inset-0 z-120 md:hidden">
           <button
             type="button"
             aria-label="Close Healthy Wealth panel"
             onClick={() => setOpen(false)}
-            className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[1px]"
+            className="absolute inset-0 bg-black/50 backdrop-blur-[1px]"
           />
-          <div className="fixed inset-x-3 top-14 z-60 max-h-[calc(100vh-4.5rem)] overflow-y-auto rounded-3xl border border-emerald-400/25 bg-slate-950/95 p-5 shadow-2xl backdrop-blur">
+          <div className="absolute inset-x-3 top-[calc(3.5rem+env(safe-area-inset-top))] max-h-[calc(100dvh-4.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain rounded-3xl border border-emerald-400/25 bg-slate-950/95 p-5 shadow-2xl backdrop-blur">
             <div className="mb-2 flex items-start justify-between gap-3">
               <div className="text-xs uppercase tracking-[0.24em] text-emerald-300/80">
                 Daily Scripture
@@ -252,7 +253,8 @@ export function MobileHealthyWealthButton() {
             </Link>
             <div className="mt-4 text-xs text-slate-500">Refreshes daily at 4:00 AM.</div>
           </div>
-        </>
+        </div>,
+        document.body
       ) : null}
     </div>
   );
