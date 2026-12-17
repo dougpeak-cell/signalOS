@@ -1067,7 +1067,7 @@ export default function ScreenerResultsClient({ stocks }: Props) {
                   <div className="rounded-xl border border-white/8 bg-black/20 px-3 py-2 text-[11px] leading-5 text-white/55">
                     Sector: {stock.sector ?? "Market"} · Score {safeScore?.toFixed(0) ?? "—"}/100
                   </div>
-                  <ScreenerAnalystRating ticker={ticker} />
+                  <ScreenerAnalystRating ticker={ticker} researchHref={buildPreviewHref(`/experts?symbol=${encodeURIComponent(ticker)}`)} />
                 </div>
               </div>
             );

@@ -508,6 +508,37 @@ Run `npx tsx --test tests/smoke/senatePurchases.test.ts` and
 
 ## Sigi Research Alignment
 
+Pro members can open **Sigi Analyst Intelligence** on Experts (Analyst ratings on
+phones), or follow a mobile Screener result to `/experts?symbol=AAPL`. The
+lookup shows consensus, the target relative to the timestamped quote, published
+upgrades and downgrades over 30 calendar days, and forward annual estimates.
+Action counts are not historical consensus revisions. Missing sources are
+marked unavailable, and the lookup does not change Pulse scores.
+
+### Daily analyst history
+
+Apply [the analyst history migration](supabase/migrations/20261217140000_analyst_daily_history.sql)
+before deploying. The server needs the existing Supabase service role and FMP
+configuration and Vercel's `CRON_SECRET`. The protected `/api/cron/analyst-daily`
+job runs weekdays at 22:45 UTC. Set `ANALYST_DAILY_SYMBOLS` to a comma-separated
+priority list (defaults to `UNIVERSE_TICKERS`). Remaining slots go to the most
+recently researched Pro Experts tickers in the last 30 days. Only the ticker
+and last lookup time are registered, not the user. The job selects at most 50
+distinct tickers and requests at most three FMP feeds per ticker. Retrying
+skips already recorded symbols; partial readings never replace missing fields
+with zero. Check `selected`, `saved`, `existing`, `partial` and `failed` in
+the job response.
+
+The first scheduled observation per UTC day is immutable. Experts compares
+the current reading to the oldest comparable observation within 30 days and
+labels each actual baseline date. EPS and revenue must match the same fiscal
+year end. Per-share comparisons exclude readings through the most recent split
+and pause without verified split coverage. Negative or zero baselines show
+absolute values instead of misleading percentages. No historical consensus
+is reconstructed from current estimates or rating actions.
+
+### Research comparisons
+
 Experts, Vision, and Stock Detail share a responsive research panel, labeled
 **Institutional Desk**, **Sigi Conviction**, and **Smart Money**, respectively.
 Phone Vision uses a compact **Expert Snapshot** with expandable analyst/Pulse
@@ -528,8 +559,8 @@ if all sources fail the API returns HTTP 503 and explicit unavailable reasons.
   its consensus/target snapshots; retrieval time is not represented as publication
   time. Deduplicated upgrades/downgrades in returned actions are counted over the
   last 90 days; this does not imply a consensus change or complete market coverage.
-  Estimate and price-target revision histories are not connected and are explicitly
-  unavailable. Missing targets or action history produce notes, not invented data.
+  Estimate and price-target revisions are linked to Analyst Intelligence.
+  Missing targets or action history produce notes, not invented data.
 - **Legacy institutional snapshot API:** The same named fund reports as the existing investment panel
   (Pershing Square, Third Point, Greenlight). Retains quarter-end shares, reported USD
   value, reporting/filing dates, and SEC links. Reports older than 135 calendar days

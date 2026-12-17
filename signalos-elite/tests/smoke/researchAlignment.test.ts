@@ -209,7 +209,8 @@ test("recent analyst activity excludes stale, future, unrelated and duplicated r
     assert.match(html, /<details/);
     assert.doesNotMatch(html, /Report dates:|>Institutions<\/dt>/);
     assert.match(html, /2026-07-26 to 2026-10-24/);
-    assert.match(html, /Estimate and price-target revisions: unavailable/);
+    assert.match(html, /href="\/experts\?symbol=AMZN"/);
+    assert.match(html, /Check target and earnings revisions/);
   });
 });
 

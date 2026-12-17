@@ -1,5 +1,5 @@
 import { resolveCurrentStockPulse } from "@/lib/amsa/get-current-stock-pulse";
-import { fetchFmpRows, FmpDataError } from "@/lib/experts/fmpClient";
+import { fetchFmpRows, FmpDataError, type FmpRow } from "@/lib/experts/fmpClient";
 import { HedgeFundDataError, loadFmpHedgeFundReports } from "@/lib/experts/fmpHedgeFunds";
 import { HEDGE_FUND_SAMPLE, isDate } from "@/lib/experts/hedgeFundInvestments";
 import {
@@ -92,6 +92,19 @@ export async function loadAnalystRating(symbol: string): Promise<AnalystRating> 
   return { ...consensus, ...targets.data };
 }
 
+export function summarizeRatingActivity(
+  rows: FmpRow[], symbol: string, from: string, through: string
+): NonNullable<AnalystResearch["ratingActivity"]> {
+  const recent = [...new Map(rows
+    .filter((row) => row.symbol === symbol && isDate(row.date) && row.date >= from && row.date <= through)
+    .map((row) => [JSON.stringify([row.date, row.gradingCompany, row.action, row.newGrade, row.previousGrade]), row])).values()];
+  return {
+    from, through,
+    upgrades: recent.filter((row) => ["up", "upgrade"].includes(String(row.action).trim().toLowerCase())).length,
+    downgrades: recent.filter((row) => ["down", "downgrade"].includes(String(row.action).trim().toLowerCase())).length,
+  };
+}
+
 async function loadAnalysts(symbol: string, today: string): Promise<{ data: AnalystResearch; warnings: string[] }> {
   const consensus = await loadAnalystConsensus(symbol);
   const warnings = ["FMP does not date this consensus or target snapshot. Retrieval time is not the publication date."];
@@ -104,9 +117,6 @@ async function loadAnalysts(symbol: string, today: string): Promise<{ data: Anal
     .filter((row) => row.symbol === symbol && isDate(row.date) && row.date <= today)
     .sort((a, b) => String(b.date).localeCompare(String(a.date)))[0] : null;
   const from = new Date(Date.parse(today) - 90 * DAY_MS).toISOString().slice(0, 10);
-  const recent = actions.status === "fulfilled" ? [...new Map(actions.value
-    .filter((row) => row.symbol === symbol && isDate(row.date) && row.date >= from && row.date <= today)
-    .map((row) => [JSON.stringify([row.date, row.gradingCompany, row.action, row.newGrade, row.previousGrade]), row])).values()] : null;
   if (!latest) warnings.push("No verified dated analyst action is available.");
   if (actions.status === "rejected") console.warn("Research analyst actions unavailable; no action was inferred.");
   return {
@@ -117,11 +127,7 @@ async function loadAnalysts(symbol: string, today: string): Promise<{ data: Anal
         date: String(latest.date), firm: text(latest.gradingCompany),
         grade: text(latest.newGrade), action: text(latest.action),
       } : null,
-      ratingActivity: recent ? {
-        from, through: today,
-        upgrades: recent.filter((row) => ["up", "upgrade"].includes(String(row.action).toLowerCase())).length,
-        downgrades: recent.filter((row) => ["down", "downgrade"].includes(String(row.action).toLowerCase())).length,
-      } : null,
+      ratingActivity: actions.status === "fulfilled" ? summarizeRatingActivity(actions.value, symbol, from, today) : null,
     },
     warnings,
   };

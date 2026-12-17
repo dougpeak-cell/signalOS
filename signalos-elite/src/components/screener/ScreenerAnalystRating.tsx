@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
+import Link from "next/link";
 import WallStreetAnalystSummary from "@/components/experts/WallStreetAnalystSummary";
 import type { AnalystRating } from "@/lib/experts/researchAlignment";
 import { isAnalystRatingSymbol } from "@/lib/tickerAliases";
@@ -40,7 +41,10 @@ function AnalystRatingContent({ ticker }: { ticker: string }): React.JSX.Element
   );
 }
 
-export default function ScreenerAnalystRating({ ticker }: { ticker: string }): React.JSX.Element | null {
+export default function ScreenerAnalystRating({ ticker, researchHref }: {
+  ticker: string;
+  researchHref?: string;
+}): React.JSX.Element | null {
   const headingId = useId();
   const [open, setOpen] = useState(false);
   if (!isAnalystRatingSymbol(ticker)) return null;
@@ -57,6 +61,9 @@ export default function ScreenerAnalystRating({ ticker }: { ticker: string }): R
         <section aria-labelledby={headingId} className="space-y-3 border-t border-white/10 py-3">
           <h3 id={headingId} className="text-sm font-semibold text-cyan-100">Wall Street analysts</h3>
           <AnalystRatingContent key={ticker} ticker={ticker} />
+          {researchHref && <Link href={researchHref} prefetch={false} className="inline-flex min-h-11 items-center text-sm font-semibold text-cyan-200">
+            View Analyst Intelligence
+          </Link>}
         </section>
       )}
     </details>

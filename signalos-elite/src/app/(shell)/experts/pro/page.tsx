@@ -3,13 +3,19 @@ import Image from "next/image";
 import { Lock } from "lucide-react";
 import tradingWorkspaceScreenshot from "../../../../public/Images/Chart/Screenshot 2026-05-20 175534.png";
 import ExpertsProDashboard from "@/components/experts/ExpertsProDashboard";
+import AnalystIntelligence from "@/components/experts/AnalystIntelligence";
 import { getSigiSettingsViewForCurrentUser } from "@/lib/sigi/settings";
 
-export default async function ExpertsProPage() {
+export default async function ExpertsProPage({ searchParams }: {
+  searchParams: Promise<{ symbol?: string | string[]; mobilePreview?: string }>;
+}) {
   const settings = await getSigiSettingsViewForCurrentUser();
 
   if (settings.hasProFeatures) {
-    return <ExpertsProDashboard />;
+    const params = await searchParams;
+    const isMobilePreview = params.mobilePreview === "1";
+    return <ExpertsProDashboard isMobilePreview={isMobilePreview}
+      intelligence={<AnalystIntelligence query={params.symbol} mobilePreview={isMobilePreview} />} />;
   }
 
   return (

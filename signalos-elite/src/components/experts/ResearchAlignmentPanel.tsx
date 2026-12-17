@@ -64,7 +64,10 @@ export default function ResearchAlignmentPanel({
                           {analysts.data.latestAction.action ? ` (${analysts.data.latestAction.action})` : ""}
                         </div>
                       ) : null}
-                      <p className="text-xs text-amber-100">Estimate and price-target revisions: unavailable. No verified revision history is included in this snapshot.</p>
+                      <Link href={`/experts?symbol=${encodeURIComponent(symbol)}`} prefetch={false}
+                        className="block text-xs font-semibold text-cyan-200 hover:underline">
+                        Check target and earnings revisions in Analyst Intelligence
+                      </Link>
                       <p className="text-xs text-slate-400">Source: FMP consensus and target snapshots (undated). Price targets are analyst opinions, not forecasts guaranteed by Sigi.</p>
                       <Link href={`/experts/stocks/${encodeURIComponent(symbol)}`} className="text-xs font-semibold text-cyan-200 hover:underline">Published analyst history</Link>
                     </>

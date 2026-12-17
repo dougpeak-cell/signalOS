@@ -2,7 +2,7 @@ import type { AnalystRating } from "@/lib/experts/researchAlignment";
 
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
-function money(value: number | null): string {
+export function money(value: number | null): string {
   return value == null ? "Unavailable" : dollars.format(value);
 }
 
