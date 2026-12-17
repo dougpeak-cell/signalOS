@@ -302,7 +302,7 @@ export default function MobilePulseExperience({ initialSymbol = "" }: { initialS
       <button type="button" onClick={() => openMobileSigiSheet({
         prompt: reading ? `Why did ${reading.symbol}'s verified Pulse change? Explain the DNA evidence and risks. Do not infer a change without distinct verified readings.` : "What matters in the market today?",
         autoSubmit: false,
-      })} className="fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] right-5 z-40 flex min-h-11 items-center gap-2 rounded-lg border border-teal-200/25 bg-[#102624] px-3 text-xs font-semibold text-teal-100 shadow-lg"><Activity className="size-4" />Ask Sigi</button>
+      })} className="fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] right-5 z-40 hidden min-h-11 items-center gap-2 rounded-lg border border-teal-200/25 bg-[#102624] px-3 text-xs font-semibold text-teal-100 shadow-lg lg:flex"><Activity className="size-4" />Ask Sigi</button>
       <Suspense fallback={null}><MobileSigiSheet /></Suspense>
     </div>
   );

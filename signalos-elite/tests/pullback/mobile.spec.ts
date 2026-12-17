@@ -42,6 +42,16 @@ function alertButton(page: Page) {
   return page.locator('header a[href="/alerts"]:visible').first();
 }
 
+test("keeps Ask Sigi on Today instead of the phone Pulse view", async ({ page }) => {
+  await page.goto("/pulse");
+  await expect(page.getByLabel("Search a stock symbol")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ask Sigi", exact: true })).toBeHidden();
+
+  await page.goto("/today?previewPlan=pro");
+  await acknowledgeLegal(page);
+  await expect(page.locator("summary").getByText("Ask Sigi", { exact: true })).toBeVisible();
+});
+
 test("keeps the Healthy Wealth mission link tappable above the mobile menu", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 480 });
   await page.goto("/today?previewPlan=pro");
