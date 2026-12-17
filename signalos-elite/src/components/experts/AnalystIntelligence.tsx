@@ -2,6 +2,7 @@ import Form from "next/form";
 import Link from "next/link";
 import { after } from "next/server";
 import { Suspense } from "react";
+import EarningsIntelligence from "@/components/experts/EarningsIntelligence";
 import { money } from "@/components/experts/WallStreetAnalystSummary";
 import WatchlistToggleButton from "@/components/watchlist/WatchlistToggleButton";
 import { loadAnalystIntelligence, type AnalystObservation } from "@/lib/experts/analystIntelligence";
@@ -155,11 +156,14 @@ export default function AnalystIntelligence({ query, mobilePreview }: {
           <button type="submit" className="min-h-11 rounded-lg bg-cyan-200 px-4 text-sm font-bold text-slate-950">Research</button>
         </Form>
       </div>
-      {query == null ? <p className="text-sm text-slate-300">Look up ratings, price targets, recent upgrades and forward estimates.</p>
+      {query == null ? <p className="text-sm text-slate-300">Look up ratings, price targets, recent upgrades, forward estimates and quarterly earnings.</p>
         : !isAnalystRatingSymbol(symbol) ? <p role="alert" className="text-sm text-amber-200">Enter a valid ticker, such as AAPL or BRK.B.</p>
-        : <Suspense key={symbol} fallback={<p role="status">Checking {symbol} analyst data...</p>}>
+        : <><Suspense key={symbol} fallback={<p role="status">Checking {symbol} analyst data...</p>}>
           <AnalystResults symbol={symbol} />
-        </Suspense>}
+        </Suspense>
+        <Suspense key={`earnings-${symbol}`} fallback={<p role="status">Checking {symbol} earnings...</p>}>
+          <EarningsIntelligence symbol={symbol} />
+        </Suspense></>}
     </section>
   );
 }

@@ -515,6 +515,45 @@ upgrades and downgrades over 30 calendar days, and forward annual estimates.
 Action counts are not historical consensus revisions. Missing sources are
 marked unavailable, and the lookup does not change Pulse scores.
 
+### Earnings Intelligence
+
+The same Pro lookup shows the next expected announcement, actuals vs. estimates,
+up to eight dated reports and a separate quarterly statement comparison. FMP
+calendar and statement requests are cached for 15 minutes. Beat rates use only
+paired results; EPS momentum compares two complete sets of four. Statement YoY
+changes require matching fiscal quarters and currencies. Nothing here adds AI
+or transcript calls to page loads or the analyst collection job.
+
+**Optional shared Sigi Earnings Brief** (off by default):
+
+1. Apply `supabase/migrations/20261217160000_earnings_briefs.sql`. The server
+   uses `SUPABASE_SERVICE_ROLE_KEY` for the private reservation ledger and cache.
+2. Confirm your FMP rights allow transcript processing by OpenAI and sharing
+   derived summaries with Pro users. Only then set the server variable
+   `EARNINGS_TRANSCRIPT_USE_APPROVED=true` and configure `OPENAI_API_KEY`.
+3. Set `EARNINGS_MONTHLY_BUDGET_CENTS` to a positive integer and redeploy.
+   Example: `500` reserves up to 50 attempts per UTC month across all users.
+   Missing configuration or less than 10 cents hides the action. Keep configuration
+   consistent across deployments sharing a database.
+
+Each explicit request checks signed-in Pro access and looks up the latest
+published call (metadata cached for an hour). The shared key is ticker, fiscal
+year, quarter and call date, not the announcement date. A hit bypasses transcript
+download and OpenAI even after the month's allowance is exhausted. Corrections
+with unchanged call metadata require manual cache invalidation.
+
+Postgres serializes reservations, allowing five new attempts per member per
+rolling hour and one per call per ten minutes. Failed attempts count; no automatic
+AI retries. Each reservation budgets 10 US cents for at most 100,000 UTF-8 bytes
+of numbered transcript and 1,500 output tokens with GPT-5.4 mini. This is a hard
+attempt cap, not a provider billing guarantee. Recheck [standard token prices](https://developers.openai.com/api/docs/models/gpt-5.4-mini)
+before enabling or changing models; FMP and hosting costs are separate.
+
+Only paraphrases and speaker references are saved as summary content. Exact
+supporting text is checked against the cited line and discarded; this does not
+guarantee the interpretation is correct. No raw transcript is stored in Supabase.
+The ledger retains requesting user IDs and reservation times for limits.
+
 ### Daily analyst history
 
 Apply [the analyst history migration](supabase/migrations/20261217140000_analyst_daily_history.sql)

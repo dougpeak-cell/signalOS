@@ -12,14 +12,18 @@ function isCalendarDate(value: unknown): value is string {
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 
+export function earningsMarketDay(now: Date): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: MARKET_TZ, year: "numeric", month: "2-digit", day: "2-digit",
+  }).format(now);
+}
+
 export async function getUpcomingEarnings(
   ticker: string,
   now: Date = new Date()
 ): Promise<UpcomingEarningsReport | null> {
   const symbol = ticker.trim().toUpperCase();
-  const today = new Intl.DateTimeFormat("en-CA", {
-    timeZone: MARKET_TZ, year: "numeric", month: "2-digit", day: "2-digit",
-  }).format(now);
+  const today = earningsMarketDay(now);
   const rows = await fetchFmpRows("earnings", { symbol, limit: "100" }, 3600);
   const dates = rows
     .filter((row) =>
