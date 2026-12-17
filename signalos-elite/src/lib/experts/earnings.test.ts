@@ -1,5 +1,32 @@
 import { expect, it } from "vitest";
-import { summarizeEarnings } from "@/lib/experts/earnings";
+import { latestCall, summarizeEarnings } from "@/lib/experts/earnings";
+
+it("flags a fresh release separately from the previous statement even when filed after its announcement", () => {
+  const today = "2026-12-17";
+  const events = [
+    { symbol: "XYZ", date: today, revenueActual: 120, epsActual: 0 },
+    { symbol: "XYZ", date: "2026-09-30", revenueActual: 100 },
+  ];
+  const previous = { symbol: "XYZ", date: "2026-09-03", filingDate: "2026-10-09", period: "Q4",
+    fiscalYear: 2026, reportedCurrency: "USD", revenue: 100 };
+  const current = { ...previous, date: "2026-12-03", filingDate: today, period: "Q1", fiscalYear: 2027, revenue: 120 };
+  const result = summarizeEarnings("XYZ", today, events, [previous, { ...current, filingDate: "2026-12-20" }]);
+  expect(result).toMatchObject({ justReported: true, partial: false, inferredUsd: true, quarter: { earlier: true, matched: false } });
+  expect(summarizeEarnings("XYZ", "2026-12-18", events, [previous, current])).toMatchObject({
+    justReported: false, quarter: { earlier: false, matched: true },
+  });
+  expect(summarizeEarnings("XYZ", today, events.slice(1), [previous, { ...current, reportedCurrency: "EUR" }]))
+    .toMatchObject({ partial: true, inferredUsd: false });
+  expect(summarizeEarnings("XYZ", today, events, [{ ...previous, revenue: 90 }]).inferredUsd).toBe(false);
+});
+
+it("selects the latest published call by day, preserving the provider's fiscal year", () => {
+  expect(latestCall([
+    { date: "2026-12-17 16:30:00", fiscalYear: 2027, quarter: 1 },
+    { date: "2027-03-11", fiscalYear: 2027, quarter: 2 },
+    { date: "2026-09-30", fiscalYear: 2026, quarter: 4 },
+  ], "2026-12-17")).toEqual({ date: "2026-12-17", year: "2027", quarter: "1" });
+});
 
 it("distinguishes partial, zero and negative results from forecasts, excluding duplicates and future actuals", () => {
   const row = { symbol: "XYZ", date: "2026-12-17", epsEstimated: -0.1 };

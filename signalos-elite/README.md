@@ -521,8 +521,14 @@ The same Pro lookup shows the next expected announcement, actuals vs. estimates,
 up to eight dated reports and a separate quarterly statement comparison. FMP
 calendar and statement requests are cached for 15 minutes. Beat rates use only
 paired results; EPS momentum compares two complete sets of four. Statement YoY
-changes require matching fiscal quarters and currencies. Nothing here adds AI
-or transcript calls to page loads or the analyst collection job.
+changes require matching fiscal quarters and currencies. Select a column in
+Surprise history to inspect that release. “Just reported” uses the New York
+calendar day. Statement dates and latest call dates are shown separately; an
+earlier statement is flagged when its period ended by the previous announcement.
+When calendar currency is missing, USD is inferred only with matching statement
+revenue, consistent USD statements and no conflicting calendar currency.
+Page loads request call date metadata (one-hour cache), never the transcript
+text or AI generation. The analyst collection job is unchanged.
 
 **Optional shared Sigi Earnings Brief** (off by default):
 

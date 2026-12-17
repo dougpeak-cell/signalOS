@@ -1,64 +1,93 @@
+import { Suspense } from "react";
+import { AudioLines, FileText } from "lucide-react";
 import EarningsBrief from "@/components/experts/EarningsBrief";
-import { loadEarnings, type EarningsReport } from "@/lib/experts/earnings";
+import EarningsScorecard from "@/components/experts/EarningsScorecard";
+import { loadEarnings, loadLatestCall } from "@/lib/experts/earnings";
 import { briefLimit } from "@/lib/experts/earningsBrief";
+import { FmpDataError } from "@/lib/experts/fmpClient";
 
-const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 });
-const decimal = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+type Earnings = Awaited<ReturnType<typeof loadEarnings>>;
 
 function change(value: number | null, suffix = "%"): string {
-  return value == null ? "Unavailable" : `${value > 0 ? "+" : ""}${value.toFixed(1)}${suffix}`;
+  return value == null ? "N/A" : `${value > 0 ? "+" : ""}${value.toFixed(1)}${suffix}`;
 }
 
-function Result({ report }: { report: EarningsReport }): React.JSX.Element {
-  return <div className="grid gap-3 sm:grid-cols-2">
-    {(["eps", "revenue"] as const).map(key => {
-      const { actual, estimate, result, difference, percent } = report[key];
-      const format = key === "eps" ? decimal.format : compact.format;
-      return <div key={key}>
-        <p className="font-semibold text-white">{key === "eps" ? "EPS" : "Revenue"} · {actual == null ? "Not reported" : format(actual)}</p>
-        <p>Estimate: {estimate == null ? "Unavailable" : format(estimate)}</p>
-        {difference != null && <p className={difference > 0 ? "text-emerald-300" : difference < 0 ? "text-rose-300" : ""}>
-          {result} · {difference > 0 ? "+" : ""}{format(difference)}{percent != null && ` (${change(percent)})`}
-        </p>}
-      </div>;
-    })}
+function Statement({ quarter }: Pick<Earnings, "quarter">): React.JSX.Element {
+  return <div className="rounded-2xl border border-white/10 bg-slate-900/55 p-4 @sm:p-5">
+    <h4 className="flex items-center gap-2 font-semibold text-white">
+      <FileText size={16} className="text-cyan-300" aria-hidden />Quarterly statement
+    </h4>
+    {quarter ? <>
+      <p className="mt-3 font-semibold text-slate-100">{quarter.period}</p>
+      <p className="text-xs text-slate-400">Period ended {quarter.end}</p>
+      {quarter.earlier ? <p className="mt-3 rounded-lg bg-amber-300/10 p-2.5 text-xs leading-5 text-amber-200">
+        Earlier quarter · These figures predate the latest results.
+      </p> : quarter.matched ? <p className="mt-2 text-xs text-emerald-300">Revenue matches the latest report</p>
+        : <p className="mt-2 text-xs text-slate-400">Not matched to the latest report</p>}
+      <dl className="mt-4 divide-y divide-white/10">
+        {[
+          ["Revenue growth YoY", change(quarter.growth)],
+          ["Gross margin", quarter.margin == null ? "N/A" : `${quarter.margin.toFixed(1)}%`],
+          ["Margin change YoY", change(quarter.marginChange, " pp")],
+        ].map(([label, value]) => <div key={label} className="flex flex-wrap items-baseline justify-between gap-x-2 py-2">
+          <dt className="text-slate-400">{label}</dt>
+          <dd className="text-lg font-semibold text-white">{value}</dd>
+        </div>)}
+      </dl>
+    </> : <p className="mt-3 text-slate-400">No quarterly statement available.</p>}
   </div>;
 }
 
-export default async function EarningsIntelligence({ symbol }: { symbol: string }): Promise<React.JSX.Element> {
-  const { next, history, quarter, eps, revenue, momentum } = await loadEarnings(symbol);
-  const [latest, ...earlier] = history;
-  const rate = (record: typeof eps) => record.rate == null ? "No comparisons" :
-    `${record.beats}/${record.total} (${record.rate.toFixed(1)}%)`;
-  return <section aria-label="Earnings Intelligence" className="min-w-0 space-y-4 break-words border-t border-white/10 pt-4 text-sm text-slate-300">
-    <h3 className="text-lg font-semibold text-white">{symbol} Earnings Intelligence</h3>
-    <div className="rounded-xl border border-cyan-300/20 bg-cyan-300/5 p-3">
-      <h4 className="font-semibold text-cyan-200">Next expected report · {next?.date ?? "Unavailable"}</h4>
-      {next && <p className="mt-1">EPS estimate: {next.eps.estimate == null ? "Unavailable" : decimal.format(next.eps.estimate)}
-        {" · "}Revenue estimate: {next.revenue.estimate == null ? "Unavailable" : compact.format(next.revenue.estimate)}</p>}
-    </div>
-    <h4 className="font-semibold text-cyan-200">Latest results · {latest?.date ?? "Unavailable"}</h4>
-    {latest && <>
-      <Result report={latest} />
-      <div className="grid gap-2 rounded-xl bg-white/5 p-3 sm:grid-cols-2">
-        <p>EPS beats: {rate(eps)}</p><p>Revenue beats: {rate(revenue)}</p>
-      </div>
-      {momentum && <p>EPS momentum: {momentum.recent} beats in the latest four reports vs. {momentum.earlier} in the prior four.</p>}
-      <p className="text-xs text-slate-400">Last {history.length} reports, counting only actuals with estimates. Surprise percentages require positive estimates.</p>
-    </>}
-    {quarter ? <div>
-      <h4 className="mb-1 font-semibold text-cyan-200">Latest statement · {quarter.period} ending {quarter.end}</h4>
-      <p>Revenue growth YoY: {change(quarter.growth)}</p>
-      <p>Gross margin: {quarter.margin == null ? "Unavailable" : `${quarter.margin.toFixed(1)}%`}
-        {" · "}YoY change: {change(quarter.marginChange, " pp")}</p>
-    </div> : <p>Quarterly statements unavailable.</p>}
-    {earlier.length > 0 && <details>
-      <summary className="min-h-11 cursor-pointer py-3 font-semibold text-cyan-200">Earlier reports ({earlier.length})</summary>
-      {earlier.map(item => <div key={item.date} className="space-y-2 border-t border-white/10 py-3">
-        <p className="text-cyan-200">{item.date}</p><Result report={item} />
-      </div>)}
-    </details>}
-    <p className="text-xs leading-5 text-slate-400">Source: FMP earnings calendar and quarterly statements. Calendar amounts are in provider units; compare EPS within each report, not across splits. Statement periods can lag announcements.</p>
+async function CallStatus({ symbol, release }: { symbol: string; release?: string }): Promise<React.JSX.Element> {
+  let call: Awaited<ReturnType<typeof loadLatestCall>>;
+  try {
+    call = await loadLatestCall(symbol);
+  } catch (error) {
+    if (!(error instanceof FmpDataError)) throw error;
+    console.warn("Earnings Intelligence: call dates unavailable.", error.message);
+    return <p role="status" className="text-slate-400">Transcript dates temporarily unavailable.</p>;
+  }
+  if (!call) return <p className="text-slate-400">No transcript listed.</p>;
+  const older = release && call.date < release;
+  return <>
+    <p className="font-semibold text-slate-100">Q{call.quarter} FY{call.year} · {call.date}</p>
+    <p className={older ? "text-amber-200" : "text-slate-400"}>
+      {older ? "Earlier call · No transcript listed since the latest results." : "Latest transcript listed by FMP"}
+    </p>
     {briefLimit() > 0 && <EarningsBrief key={symbol} symbol={symbol} />}
+  </>;
+}
+
+export default async function EarningsIntelligence({ symbol }: { symbol: string }): Promise<React.JSX.Element> {
+  const { history, inferredUsd, eps, revenue, momentum, next, justReported, partial, quarter } = await loadEarnings(symbol);
+  const latest = history[0];
+  return <section aria-label="Earnings Intelligence" className="@container min-w-0 space-y-4 border-t border-white/10 pt-5 text-sm text-slate-300 tabular-nums [overflow-wrap:anywhere]">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h3 className="text-xl font-semibold tracking-tight text-white">{symbol} Earnings Intelligence</h3>
+      {latest && <div className="flex flex-wrap items-center gap-2 text-xs">
+        <span className={`rounded-full px-2.5 py-1 font-semibold ${partial ? "bg-amber-300/10 text-amber-200" : justReported ? "bg-emerald-400/10 text-emerald-300" : "bg-cyan-300/10 text-cyan-200"}`}>
+          {partial ? "Partial results" : justReported ? "Just reported" : "Latest results"}
+        </span>
+        <time dateTime={latest.date}>{latest.date}</time>
+      </div>}
+    </div>
+    <div className="grid items-start gap-3 @4xl:grid-cols-[minmax(0,2fr)_minmax(17rem,1fr)] @4xl:gap-4">
+      <EarningsScorecard key={symbol} {...{ history, inferredUsd, eps, revenue, momentum, next }} />
+      <div className="grid min-w-0 gap-3 @2xl:grid-cols-2 @4xl:grid-cols-1">
+        <Statement quarter={quarter} />
+        <div className="space-y-3 rounded-2xl border border-white/10 bg-slate-900/55 p-4 @sm:p-5">
+          <h4 className="flex items-center gap-2 font-semibold text-white">
+            <AudioLines size={16} className="text-cyan-300" aria-hidden />Earnings call
+          </h4>
+          <Suspense fallback={<p role="status">Checking transcript dates...</p>}>
+            <CallStatus symbol={symbol} release={latest?.date} />
+          </Suspense>
+        </div>
+      </div>
+    </div>
+    <p className="text-xs leading-5 text-slate-400">
+      Source: FMP · Release dates, not fiscal period ends. {inferredUsd && "USD inferred from matching statement revenue. "}
+      Beat rates exclude missing comparisons. Percent surprises require positive estimates. Compare EPS within reports, not across splits.
+    </p>
   </section>;
 }
