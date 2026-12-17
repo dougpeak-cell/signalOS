@@ -44,6 +44,65 @@ function alertButton(page: Page) {
   return page.locator('header a[href="/alerts"]:visible').first();
 }
 
+test("keeps Ask Sigi on Today instead of the phone Pulse view", async ({ page }) => {
+  await page.goto("/pulse");
+  await expect(page.getByLabel("Search a stock symbol")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ask Sigi", exact: true })).toBeHidden();
+
+  await page.goto("/today?previewPlan=pro");
+  await acknowledgeLegal(page);
+  await expect(page.locator("summary").getByText("Ask Sigi", { exact: true })).toBeVisible();
+});
+
+test("opens mobile Smart Screener Quick View before the limited Analyst Rating", async ({ page }) => {
+  await page.context().addCookies([{
+    name: "signalos-dev-preview-plan", value: "smart", url: test.info().project.use.baseURL ?? "http://localhost:3100",
+  }]);
+  const requested: string[] = [];
+  await page.route("**/api/screener/analyst-rating?*", (route) => {
+    requested.push(new URL(route.request().url()).searchParams.get("symbol") ?? "");
+    return route.fulfill({ json: {
+      rating: { consensus: "Buy", buy: 44, hold: 12, sell: 0, targetConsensus: 648.38, targetLow: 470, targetHigh: 900 },
+    } });
+  });
+  await page.goto("/screener?previewPlan=smart");
+  await acknowledgeLegal(page);
+  await page.getByLabel("Stock ticker").fill("NVDA");
+  await page.getByRole("button", { name: "Search", exact: true }).tap();
+
+  const quickView = page.getByRole("article", { name: "NVDA Quick View" });
+  await expect(quickView.getByRole("heading", { name: "NVDA" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Quick View", exact: true })).toBeHidden();
+  await expect(page.getByRole("heading", { name: "Best Stocks Right Now" })).toBeHidden();
+  await expect(page.getByRole("region", { name: "Wall Street analysts" })).toBeHidden();
+  expect(requested).toEqual([]);
+
+  await quickView.getByText("Analyst Rating", { exact: true }).tap();
+  const rating = quickView.getByRole("region", { name: "Wall Street analysts" });
+  await expect(rating.getByText("44 buy / 12 hold / 0 sell ratings (strong ratings included).", { exact: true })).toBeVisible();
+  await expect(rating).toHaveText("Wall Street analysts Buy 44 buy / 12 hold / 0 sell ratings (strong ratings included). Target consensus: $648.38 Low / high: $470.00 / $900.00", { useInnerText: true });
+  expect(requested).toContain("NVDA");
+});
+
+test("keeps the Healthy Wealth mission link tappable above the mobile menu", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 480 });
+  await page.goto("/today?previewPlan=pro");
+  await acknowledgeLegal(page);
+
+  const menu = page.getByRole("navigation", { name: "Mobile navigation" });
+  await expect(menu).toBeVisible();
+  await page.getByRole("main").getByRole("button", { name: "Healthy Wealth", exact: true }).tap();
+
+  const menuIsOnTop = await menu.evaluate((nav) => {
+    const { x, y, width, height } = nav.getBoundingClientRect();
+    return nav.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+  });
+  expect(menuIsOnTop).toBe(false);
+
+  await page.getByRole("link", { name: "Our Mission", exact: true }).tap();
+  await expect(page).toHaveURL(/\/about$/);
+});
+
 for (const device of [
   { name: "phone", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
   { name: "desktop", viewport: { width: 1440, height: 1000 }, isMobile: false, hasTouch: false },
@@ -171,6 +230,11 @@ for (const device of [
       await expect(page.locator("#green")).toContainText("70/100 points");
       await page.goto("/screener?q=NVDA&previewPlan=pro");
       await expect(page.getByText("70/100", { exact: true }).filter({ visible: true }).first()).toBeVisible();
+      if (device.isMobile) {
+        await expect(page.getByText(/Sector: .* Score 70\/100/).first()).toBeVisible();
+        await expect(page.getByRole("button", { name: "Quick View", exact: true })).toBeHidden();
+        await expect(page.getByText("Analyst Rating", { exact: true }).first()).toBeVisible();
+      }
       await expect(alertButton(page)).toHaveAttribute("href", "/alerts");
     });
 
@@ -245,6 +309,40 @@ for (const device of [
       await expect(page.getByRole("region", { name: "Watchlist Pulse changes", exact: true })).toHaveCount(0);
       await page.getByRole("link", { name: "Check Pulse for MSFT", exact: true }).click();
       await expect(page).toHaveURL(/\/pulse\?symbol=MSFT$/);
+      await expect(page.getByRole("textbox", { name: "Search a stock symbol" })).toHaveValue("MSFT");
+      const main = page.getByRole("main");
+      await expect(main).toBeVisible();
+      const [content, header, heartbeat, dna] = await Promise.all([
+        main.boundingBox(),
+        page.locator("header").boundingBox(),
+        page.getByRole("region", { name: "Pulse Heartbeat", exact: true }).boundingBox(),
+        page.getByRole("region", { name: "Pulse DNA", exact: true }).boundingBox(),
+      ]);
+      expect(content && header && heartbeat && dna).toBeTruthy();
+      expect(header!.width).toBe(content!.width);
+      if (device.isMobile) {
+        expect(content!.width).toBeLessThanOrEqual(device.viewport.width);
+        expect(dna!.y).toBeGreaterThanOrEqual(heartbeat!.y + heartbeat!.height);
+      } else {
+        expect(Math.abs(heartbeat!.y - dna!.y)).toBeLessThan(2);
+        expect(dna!.x).toBeGreaterThanOrEqual(heartbeat!.x + heartbeat!.width);
+        await expect(page.locator("header").getByRole("link", { name: "Watchlist", exact: true })).toBeVisible();
+        for (const width of [1024, 1440, 1920, 2560]) {
+          await page.setViewportSize({ width, height: 1000 });
+          const availableWidth = await page.evaluate(() => document.documentElement.clientWidth);
+          const [mainBox, headerBox, searchBox] = await Promise.all([
+            main.boundingBox(),
+            page.locator("header").boundingBox(),
+            page.getByRole("textbox", { name: "Search a stock symbol" }).locator("xpath=ancestor::form").boundingBox(),
+          ]);
+          expect(mainBox && headerBox && searchBox).toBeTruthy();
+          expect(Math.abs(mainBox!.width - availableWidth)).toBeLessThan(2);
+          expect(Math.abs(headerBox!.width - availableWidth)).toBeLessThan(2);
+          expect(searchBox!.width).toBeGreaterThanOrEqual(availableWidth - 64);
+          expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+        }
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     });
   });
 }

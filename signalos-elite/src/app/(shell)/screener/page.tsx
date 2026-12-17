@@ -4,8 +4,9 @@ import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
 import ScreenerFilterBar from "@/components/screener/ScreenerFilterBar";
 import ScreenerResultsClient from "@/components/screener/ScreenerResultsClient";
+import ScreenerAnalystRating from "@/components/screener/ScreenerAnalystRating";
 import LockedScreenerExperience from "@/components/upgrade/LockedScreenerExperience";
-import { getDevPreviewTier } from "@/lib/sigi/devPreview";
+import { getScreenerAccessTier } from "@/lib/screenerAccess";
 import { buildMasterScoreRow } from "@/lib/analysis/buildMasterScoreRow";
 import { buildExecutionModel } from "@/lib/engines/executionModel";
 import { buildTargetEngine } from "@/lib/engines/targetEngine";
@@ -21,7 +22,7 @@ import {
   SECTOR_STOCKS,
 } from "@/lib/screenerSectorUniverse";
 import { convictionToPct, signalToneFromRow } from "@/lib/signalUtils";
-import { normalizeTicker } from "@/lib/tickerAliases";
+import { isAnalystRatingSymbol, normalizeTicker } from "@/lib/tickerAliases";
 import { searchFmpStocks } from "@/lib/market/fmpSearch";
 import { calculateScreenerScore } from "@/lib/screenerScore";
 
@@ -107,12 +108,6 @@ type MassiveTickerDetail = {
 };
 
 type SortKey = "conviction" | "upside" | "price" | "ticker";
-
-type ScreenerProfile = {
-  sigi_tier?: string | null;
-  subscription_tier?: string | null;
-  plan?: string | null;
-};
 
 type ScreenerRow = {
   ticker: string;
@@ -574,32 +569,14 @@ function buildTopMatchSummary(
 export default async function ScreenerPage({
   searchParams,
 }: ScreenerPageProps) {
-  const supabase = await createSupabaseServerClient();
-  const previewTier = await getDevPreviewTier();
+  const effectivePlan = await getScreenerAccessTier();
   const params = (await searchParams) ?? {};
   const previewMode = (params.preview ?? "").trim().toLowerCase();
   const shouldForceLockedPreview =
     process.env.NODE_ENV !== "production" && previewMode === "locked";
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  let profile: ScreenerProfile | null = null;
-
-  if (user?.id) {
-    const { data } = await supabase
-      .from("profiles")
-      .select("sigi_tier, subscription_tier, plan")
-      .eq("user_id", user.id)
-      .maybeSingle();
-
-    profile = (data as ScreenerProfile | null) ?? null;
-  }
-
-  const effectivePlan =
-    previewTier || profile?.sigi_tier || profile?.subscription_tier || profile?.plan || "free";
   const isPro = effectivePlan === "pro" && !shouldForceLockedPreview;
 
-  const rawQ = (params.q ?? "").trim();
+  const rawQ = typeof params.q === "string" ? params.q.trim() : "";
   const q = rawQ.toLowerCase();
   const effectiveSectorParam = (params.sector ?? params.theme ?? "").trim();
   const sector = effectiveSectorParam.toLowerCase();
@@ -607,6 +584,52 @@ export default async function ScreenerPage({
   const lockedPreviewHref = buildScreenerPreviewHref(params, "locked");
   const livePreviewHref = buildScreenerPreviewHref(params, "live");
   const isMobilePreview = params?.mobilePreview === "1";
+
+  if (effectivePlan === "smart" && !shouldForceLockedPreview) {
+    const ticker = normalizeTicker(rawQ);
+    const supportedTicker = isAnalystRatingSymbol(ticker);
+    const stock = supportedTicker
+      ? COMPANY_NAMES[ticker]
+        ? buildFallbackSignalRow(ticker, COMPANY_NAMES[ticker])
+        : (await searchSymbols(ticker)).find((row) => row.ticker === ticker)
+      : undefined;
+    const sector = stock ? getDisplaySectorForTicker(ticker, stock.sector) : "";
+
+    return (
+      <>
+        <section className={isMobilePreview ? "space-y-4 p-4" : "space-y-4 p-4 md:hidden"}>
+          <h1 className="text-2xl font-semibold text-white">Equity screener</h1>
+          <form action="/screener" className="flex items-end gap-2">
+            {isMobilePreview && <input type="hidden" name="mobilePreview" value="1" />}
+            <label className="min-w-0 flex-1 text-sm text-slate-300">
+              Stock ticker
+              <input name="q" defaultValue={rawQ} required maxLength={24} autoCapitalize="characters" spellCheck={false}
+                placeholder="e.g. NVDA" className="mt-1 block min-h-11 w-full rounded-lg border border-white/15 bg-slate-950 px-3 text-base uppercase text-white" />
+            </label>
+            <button type="submit" className="min-h-11 rounded-lg border border-cyan-400/25 bg-cyan-400/10 px-4 text-sm font-bold text-cyan-100">
+              Search
+            </button>
+          </form>
+          {stock ? (
+            <article aria-label={`${ticker} Quick View`} className="space-y-3 rounded-2xl border border-white/10 bg-slate-950 p-4">
+              <h2 className="text-lg font-bold text-white">{ticker}</h2>
+              {stock.company_name && stock.company_name !== ticker && <p className="text-sm text-slate-200">{stock.company_name}</p>}
+              {sector && <p className="text-sm text-slate-400">Sector: {sector}</p>}
+              <ScreenerAnalystRating key={ticker} ticker={ticker} />
+            </article>
+          ) : rawQ && (
+            <p role="status" className="text-sm text-amber-200">
+              {supportedTicker ? `No stock found for ${ticker}.` : "Enter a valid stock ticker."}
+            </p>
+          )}
+          <Link href="/auth/upgrade?plan=pro" className="inline-flex min-h-11 items-center text-sm font-semibold text-cyan-200">
+            Upgrade to Pro for live rankings and filters
+          </Link>
+        </section>
+        {!isMobilePreview && <div className="hidden md:block"><LockedScreenerExperience /></div>}
+      </>
+    );
+  }
 
   const hasActiveQuery = Boolean(q);
   const hasActiveSector = Boolean(sector && sector !== "all");

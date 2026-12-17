@@ -16,6 +16,7 @@ import { FinancialDisclaimer } from "@/components/FinancialDisclaimer";
 import SigiDesktopCTA from "@/components/mobile/SigiDesktopCTA";
 import tradingWorkspaceScreenshot from "../../../public/Images/Chart/Screenshot 2026-05-20 175534.png";
 import ExpertsProDashboard from "@/components/experts/ExpertsProDashboard";
+import AnalystIntelligence from "@/components/experts/AnalystIntelligence";
 import ExpertsPlanCards from "./ExpertsPlanCards";
 import { getSigiSettingsViewForCurrentUser } from "@/lib/sigi/settings";
 
@@ -24,7 +25,7 @@ const PRO_DASHBOARD_HREF = "/experts/pro";
 export default async function ExpertsPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ mobilePreview?: string }>;
+  searchParams?: Promise<{ mobilePreview?: string; symbol?: string | string[] }>;
 }) {
   const settings = await getSigiSettingsViewForCurrentUser();
   const params = (await searchParams) ?? {};
@@ -34,7 +35,8 @@ export default async function ExpertsPage({
     : PRO_PREVIEW_CARDS;
 
   if (settings.hasProFeatures) {
-    return <ExpertsProDashboard isMobilePreview={isMobilePreview} />;
+    return <ExpertsProDashboard isMobilePreview={isMobilePreview}
+      intelligence={<AnalystIntelligence query={params.symbol} mobilePreview={isMobilePreview} />} />;
   }
 
   return (

@@ -255,7 +255,7 @@ export default function LockedScreenerExperience() {
                     <button
                       type="button"
                       tabIndex={-1}
-                      className="rounded-lg border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-bold text-white/80"
+                      className={isMobilePreview ? "hidden" : "hidden rounded-lg border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-bold text-white/80 md:block"}
                     >
                       Quick View
                     </button>

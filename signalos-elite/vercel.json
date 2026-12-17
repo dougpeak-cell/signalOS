@@ -1,6 +1,10 @@
 {
   "crons": [
     {
+      "path": "/api/cron/analyst-daily",
+      "schedule": "45 22 * * 1-5"
+    },
+    {
       "path": "/api/cron/amsa-daily",
       "schedule": "15 22 * * 1-5"
     },

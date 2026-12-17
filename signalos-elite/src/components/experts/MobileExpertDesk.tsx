@@ -8,7 +8,8 @@ const selectClass = "mt-1 min-h-11 w-full rounded-lg border border-white/15 bg-s
 const sources = ["Analysts", "Insiders", "Funds", "Senate", "Cross-check"] as const;
 type Source = typeof sources[number];
 
-export default function MobileExpertDesk({ rows, sectorRows, loading, error, panels }: {
+export default function MobileExpertDesk({ rows, sectorRows, loading, error, panels, intelligence }: {
+  intelligence: ReactNode;
   rows: FmpExpertPickRow[];
   sectorRows: Record<string, FmpExpertPickRow[]>;
   loading: boolean;
@@ -42,7 +43,8 @@ export default function MobileExpertDesk({ rows, sectorRows, loading, error, pan
       </select>
     </label>
     {source !== "Analysts" ? panels[source] : <section aria-label="Analyst ratings">
-      <h2 className="text-lg font-semibold">Recent analyst calls</h2>
+      {intelligence}
+      <h2 className="mt-5 text-lg font-semibold">Recent analyst calls</h2>
       <p className="mt-1 text-sm text-slate-400">Latest published call per stock in the past 14 days, newest first.</p>
       <div className="my-3 grid grid-cols-2 gap-2">
         <label className="min-w-0 text-xs text-slate-300">Sector

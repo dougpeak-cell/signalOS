@@ -17,7 +17,7 @@ export function classifyHoldingChange(current: number, previous: number | null, 
 export type ResearchEvidence<T> =
   | { status: "available"; data: T; warnings: string[] }
   | { status: "unavailable"; error: string };
-export type AnalystResearch = {
+export type AnalystRating = {
   consensus: string;
   buy: number;
   hold: number;
@@ -25,6 +25,8 @@ export type AnalystResearch = {
   targetConsensus: number | null;
   targetHigh: number | null;
   targetLow: number | null;
+};
+export type AnalystResearch = AnalystRating & {
   latestAction: { date: string; firm: string | null; grade: string | null; action: string | null } | null;
   ratingActivity?: { from: string; through: string; upgrades: number; downgrades: number } | null;
 };

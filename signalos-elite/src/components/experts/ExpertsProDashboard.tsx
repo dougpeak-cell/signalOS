@@ -542,8 +542,10 @@ function buildLiveAnalystCallLabel(
 
 export default function ExpertsPage({
   isMobilePreview = false,
+  intelligence,
 }: {
   isMobilePreview?: boolean;
+  intelligence: React.ReactNode;
 }) {
   const hedgeFunds = useHedgeFundInvestments();
   const senate = useSenatePurchases();
@@ -709,6 +711,7 @@ export default function ExpertsPage({
 
   if (!isMobilePreview && isMobilePhoneView === null) return <p role="status" className="p-4 text-slate-400">Opening expert desk…</p>;
   if (shouldHideModelCommand) return <MobileExpertDesk rows={fmpRows} sectorRows={fmpSectorRows} loading={isLoadingFmpRows} error={fmpLoadError}
+    intelligence={intelligence}
     panels={{
       Insiders: <InsiderTradesPanel />,
       Funds: <HedgeFundInvestmentsPanel feed={hedgeFunds.feed} loading={hedgeFunds.loading} error={hedgeFunds.error} period={hedgeFunds.period} onPeriodChange={hedgeFunds.setPeriod} onRetry={hedgeFunds.retry} />,
@@ -773,6 +776,8 @@ export default function ExpertsPage({
 
           <div className="border-b border-white/10 pt-1" />
         </div>
+
+        {intelligence}
 
         <AnalystTopPicks
           rows={liveAnalystTopPicks}

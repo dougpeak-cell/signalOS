@@ -81,6 +81,10 @@ positions are retained; other stocks use their first sector-universe position
 (or position zero for search-only symbols).
 The **Best Stocks Right Now** heading no longer includes the misleading
 signal-match count/ticker badge. Live stock results and filter controls remain.
+On phones, Smart members can look up a ticker in the Screener. Quick View opens
+first; Analyst Rating shows only Wall Street consensus, buy/hold/sell counts,
+and the consensus, low, and high price targets. Live rankings and filters remain
+Pro-only.
 
 One shared quote request cycle refreshes watched stocks every 30 seconds while
 visible and on focus/visibility return. Watchlist edits refresh the monitored
@@ -399,6 +403,7 @@ Production compilation is checked with `npm run build`.
 - Phone visitors start with public Pulse search at `/`; `/pulse?symbol=NVDA` opens a specific stock without signup. Desktop landing content stays separate.
 - The center **Pulse** tab opens Pulse Score Readings first. Selecting a ranked stock opens its individual Pulse; public symbol search remains available at `/pulse`. Rankings use the same membership and preview access as Vision.
 - Watchlist condensed view does not display a Watchlist Pulse summary. In Detail View, each stock has a **Check Pulse** action that opens `/pulse?symbol=...` for that stock; existing Detail View subscription access is unchanged.
+- Individual Pulse pages use the full available desktop width (1024px and up), with 32px side padding, Heartbeat and DNA side by side, and a Watchlist return link. Phones retain the stacked layout.
 - Stock Pulse blends 75% completed-session technical AMSA and 25% sector-relative fundamentals when fundamentals are calculable. Technical-only fallbacks are labeled explicitly. Heartbeat, movement, and DNA comparisons require source-distinct verified daily snapshots from a comparable scoring model and basis. Missing history never produces example scores or a synthetic waveform.
 - Save and install actions appear after a successful reading. The web manifest starts installed apps at `/pulse` and provides 192px and 512px PNG icons. Installation depends on browser support; this is not an offline mode.
 - Pulse Change Alerts are opt-in, on-device in-app alerts while SigiOS is visible, not background push notifications. Watched stocks are checked every five minutes for verified changes of at least five points, with a 24-hour per-stock cooldown and no alert on the initial baseline.
@@ -503,6 +508,37 @@ Run `npx tsx --test tests/smoke/senatePurchases.test.ts` and
 
 ## Sigi Research Alignment
 
+Pro members can open **Sigi Analyst Intelligence** on Experts (Analyst ratings on
+phones), or follow a mobile Screener result to `/experts?symbol=AAPL`. The
+lookup shows consensus, the target relative to the timestamped quote, published
+upgrades and downgrades over 30 calendar days, and forward annual estimates.
+Action counts are not historical consensus revisions. Missing sources are
+marked unavailable, and the lookup does not change Pulse scores.
+
+### Daily analyst history
+
+Apply [the analyst history migration](supabase/migrations/20261217140000_analyst_daily_history.sql)
+before deploying. The server needs the existing Supabase service role and FMP
+configuration and Vercel's `CRON_SECRET`. The protected `/api/cron/analyst-daily`
+job runs weekdays at 22:45 UTC. Set `ANALYST_DAILY_SYMBOLS` to a comma-separated
+priority list (defaults to `UNIVERSE_TICKERS`). Remaining slots go to the most
+recently researched Pro Experts tickers in the last 30 days. Only the ticker
+and last lookup time are registered, not the user. The job selects at most 50
+distinct tickers and requests at most three FMP feeds per ticker. Retrying
+skips already recorded symbols; partial readings never replace missing fields
+with zero. Check `selected`, `saved`, `existing`, `partial` and `failed` in
+the job response.
+
+The first scheduled observation per UTC day is immutable. Experts compares
+the current reading to the oldest comparable observation within 30 days and
+labels each actual baseline date. EPS and revenue must match the same fiscal
+year end. Per-share comparisons exclude readings through the most recent split
+and pause without verified split coverage. Negative or zero baselines show
+absolute values instead of misleading percentages. No historical consensus
+is reconstructed from current estimates or rating actions.
+
+### Research comparisons
+
 Experts, Vision, and Stock Detail share a responsive research panel, labeled
 **Institutional Desk**, **Sigi Conviction**, and **Smart Money**, respectively.
 Phone Vision uses a compact **Expert Snapshot** with expandable analyst/Pulse
@@ -523,8 +559,8 @@ if all sources fail the API returns HTTP 503 and explicit unavailable reasons.
   its consensus/target snapshots; retrieval time is not represented as publication
   time. Deduplicated upgrades/downgrades in returned actions are counted over the
   last 90 days; this does not imply a consensus change or complete market coverage.
-  Estimate and price-target revision histories are not connected and are explicitly
-  unavailable. Missing targets or action history produce notes, not invented data.
+  Estimate and price-target revisions are linked to Analyst Intelligence.
+  Missing targets or action history produce notes, not invented data.
 - **Legacy institutional snapshot API:** The same named fund reports as the existing investment panel
   (Pershing Square, Third Point, Greenlight). Retains quarter-end shares, reported USD
   value, reporting/filing dates, and SEC links. Reports older than 135 calendar days

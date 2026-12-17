@@ -6,12 +6,7 @@ import type { FormEvent, ReactNode } from "react";
 import type { ResearchAlignmentFeed } from "@/lib/experts/researchAlignment";
 import type { InstitutionalActivityState } from "@/hooks/useInstitutionalActivity";
 import InstitutionalActivityPanel from "@/components/experts/InstitutionalActivityPanel";
-
-function money(value: number | null): string {
-  return value == null ? "Unavailable" : new Intl.NumberFormat("en-US", {
-    style: "currency", currency: "USD", maximumFractionDigits: 2,
-  }).format(value);
-}
+import WallStreetAnalystSummary from "@/components/experts/WallStreetAnalystSummary";
 
 function EvidenceCard({ title, children, warnings }: {
   title: string; children: ReactNode; warnings?: string[];
@@ -60,10 +55,7 @@ export default function ResearchAlignmentPanel({
                 <EvidenceCard title="Wall Street analysts" warnings={analysts?.status === "available" ? analysts.warnings : []}>
                   {analysts?.status === "available" ? (
                     <>
-                      <p className="text-lg font-semibold text-white">{analysts.data.consensus}</p>
-                      <p>{analysts.data.buy} buy / {analysts.data.hold} hold / {analysts.data.sell} sell ratings (strong ratings included).</p>
-                      <p>Target consensus: {money(analysts.data.targetConsensus)}<br />
-                        Low / high: {money(analysts.data.targetLow)} / {money(analysts.data.targetHigh)}</p>
+                      <WallStreetAnalystSummary rating={analysts.data} />
                       {activity && <p className="text-xs">Returned rating actions, {activity.from} to {activity.through}: {activity.upgrades} upgrades / {activity.downgrades} downgrades. This is not a change in consensus.</p>}
                       {analysts.data.latestAction ? (
                         <div className="border-l border-white/15 pl-3 text-xs">
@@ -72,7 +64,10 @@ export default function ResearchAlignmentPanel({
                           {analysts.data.latestAction.action ? ` (${analysts.data.latestAction.action})` : ""}
                         </div>
                       ) : null}
-                      <p className="text-xs text-amber-100">Estimate and price-target revisions: unavailable. No verified revision history is included in this snapshot.</p>
+                      <Link href={`/experts?symbol=${encodeURIComponent(symbol)}`} prefetch={false}
+                        className="block text-xs font-semibold text-cyan-200 hover:underline">
+                        Check target and earnings revisions in Analyst Intelligence
+                      </Link>
                       <p className="text-xs text-slate-400">Source: FMP consensus and target snapshots (undated). Price targets are analyst opinions, not forecasts guaranteed by Sigi.</p>
                       <Link href={`/experts/stocks/${encodeURIComponent(symbol)}`} className="text-xs font-semibold text-cyan-200 hover:underline">Published analyst history</Link>
                     </>
