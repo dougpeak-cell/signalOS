@@ -52,6 +52,36 @@ test("keeps Ask Sigi on Today instead of the phone Pulse view", async ({ page })
   await expect(page.locator("summary").getByText("Ask Sigi", { exact: true })).toBeVisible();
 });
 
+test("opens mobile Smart Screener Quick View before the limited Analyst Rating", async ({ page }) => {
+  await page.context().addCookies([{
+    name: "signalos-dev-preview-plan", value: "smart", url: test.info().project.use.baseURL ?? "http://localhost:3100",
+  }]);
+  const requested: string[] = [];
+  await page.route("**/api/screener/analyst-rating?*", (route) => {
+    requested.push(new URL(route.request().url()).searchParams.get("symbol") ?? "");
+    return route.fulfill({ json: {
+      rating: { consensus: "Buy", buy: 44, hold: 12, sell: 0, targetConsensus: 648.38, targetLow: 470, targetHigh: 900 },
+    } });
+  });
+  await page.goto("/screener?previewPlan=smart");
+  await acknowledgeLegal(page);
+  await page.getByLabel("Stock ticker").fill("NVDA");
+  await page.getByRole("button", { name: "Search", exact: true }).tap();
+
+  const quickView = page.getByRole("article", { name: "NVDA Quick View" });
+  await expect(quickView.getByRole("heading", { name: "NVDA" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Quick View", exact: true })).toBeHidden();
+  await expect(page.getByRole("heading", { name: "Best Stocks Right Now" })).toBeHidden();
+  await expect(page.getByRole("region", { name: "Wall Street analysts" })).toBeHidden();
+  expect(requested).toEqual([]);
+
+  await quickView.getByText("Analyst Rating", { exact: true }).tap();
+  const rating = quickView.getByRole("region", { name: "Wall Street analysts" });
+  await expect(rating.getByText("44 buy / 12 hold / 0 sell ratings (strong ratings included).", { exact: true })).toBeVisible();
+  await expect(rating).toHaveText("Wall Street analysts Buy 44 buy / 12 hold / 0 sell ratings (strong ratings included). Target consensus: $648.38 Low / high: $470.00 / $900.00", { useInnerText: true });
+  expect(requested).toContain("NVDA");
+});
+
 test("keeps the Healthy Wealth mission link tappable above the mobile menu", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 480 });
   await page.goto("/today?previewPlan=pro");
@@ -114,6 +144,11 @@ for (const device of [
       await expect(page.locator("#green")).toContainText("70/100 points");
       await page.goto("/screener?q=NVDA&previewPlan=pro");
       await expect(page.getByText("70/100", { exact: true }).filter({ visible: true }).first()).toBeVisible();
+      if (device.isMobile) {
+        await expect(page.getByText(/Sector: .* Score 70\/100/).first()).toBeVisible();
+        await expect(page.getByRole("button", { name: "Quick View", exact: true })).toBeHidden();
+        await expect(page.getByText("Analyst Rating", { exact: true }).first()).toBeVisible();
+      }
       await expect(alertButton(page)).toHaveAttribute("href", "/alerts");
     });
 

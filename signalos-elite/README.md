@@ -81,6 +81,10 @@ positions are retained; other stocks use their first sector-universe position
 (or position zero for search-only symbols).
 The **Best Stocks Right Now** heading no longer includes the misleading
 signal-match count/ticker badge. Live stock results and filter controls remain.
+On phones, Smart members can look up a ticker in the Screener. Quick View opens
+first; Analyst Rating shows only Wall Street consensus, buy/hold/sell counts,
+and the consensus, low, and high price targets. Live rankings and filters remain
+Pro-only.
 
 One shared quote request cycle refreshes watched stocks every 30 seconds while
 visible and on focus/visibility return. Watchlist edits refresh the monitored

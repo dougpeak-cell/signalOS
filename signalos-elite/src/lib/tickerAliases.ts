@@ -36,3 +36,7 @@ export function normalizeTicker(value: string): string {
 
   return TICKER_ALIASES[normalized] ?? normalized;
 }
+
+export function isAnalystRatingSymbol(symbol: string): boolean {
+  return /^[A-Z][A-Z0-9.-]{0,11}$/.test(symbol);
+}
