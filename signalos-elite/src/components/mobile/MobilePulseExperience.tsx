@@ -21,6 +21,7 @@ type InstallPrompt = Event & {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 };
 
+const DEFAULT_SYMBOL = "NVDA";
 const SECONDARY_LINKS = [
   ["Experts", "/experts"], ["News", "/news"], ["Education", "/education"],
   ["Crypto", "/crypto"], ["Account", "/auth?next=%2Fpulse"],
@@ -37,9 +38,13 @@ function timestamp(value: string): string {
   }).format(new Date(value));
 }
 
-export default function MobilePulseExperience({ initialSymbol = "" }: { initialSymbol?: string }): ReactElement {
+export default function MobilePulseExperience({ initialSymbol = "", afterSearch, searchPreview }: {
+  initialSymbol?: string;
+  afterSearch?: ReactElement;
+  searchPreview?: ReactElement;
+}): ReactElement {
   const { addTicker, hasTicker } = useSyncedWatchlist();
-  const [input, setInput] = useState(initialSymbol || "NVDA");
+  const [input, setInput] = useState(initialSymbol || DEFAULT_SYMBOL);
   const [reading, setReading] = useState<PulseReading | null>(null);
   const [snapshots, setSnapshots] = useState<AMSAPulseSnapshot[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -219,8 +224,10 @@ export default function MobilePulseExperience({ initialSymbol = "" }: { initialS
             <p id="pulse-access" className="mt-2 text-[11px] text-white/45">No account required for a first look.</p>
             {error && <p id="pulse-error" role="alert" className="mt-3 text-sm leading-5 text-rose-200">{error}</p>}
           </form>
+          {afterSearch}
         </section>
 
+        {searchPreview && !reading && !loading && !error && input === DEFAULT_SYMBOL ? searchPreview : (
         <section aria-label="Stock Pulse" aria-busy={loading} aria-live="polite" className="py-6">
           <div className="flex items-start justify-between gap-4">
             <div><p className="text-2xl font-bold">{reading?.symbol ?? "Your next discovery"}</p><p className="mt-1 text-xs text-white/50">{reading ? "Verified completed-session reading" : "Search a stock to reveal its Pulse"}</p></div>
@@ -259,6 +266,7 @@ export default function MobilePulseExperience({ initialSymbol = "" }: { initialS
             {reading.pulse.warnings[0] && <p className="mt-2 text-xs leading-5 text-white/45">Coverage: {reading.pulse.warnings[0]}</p>}
           </div>}
         </section>
+        )}
 
         {reading && <section aria-label="Keep your market intelligence close" className="border-y border-white/10 py-5">
           <h2 className="text-lg font-semibold">Keep your market intelligence close.</h2>

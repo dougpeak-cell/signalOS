@@ -400,7 +400,7 @@ Production compilation is checked with `npm run build`.
 
 ## Mobile Pulse
 
-- Phone visitors start with public Pulse search at `/`; `/pulse?symbol=NVDA` opens a specific stock without signup. Desktop landing content stays separate.
+- Phone visitors start with public Pulse search at `/`. The dated sample is replaced on search; `/pulse?symbol=NVDA` opens a specific stock without signup. Desktop and mobile share the product tour at `/#features` and membership comparison at `/#pricing`. Tour images are static examples, not live readings.
 - The center **Pulse** tab opens Pulse Score Readings first. Selecting a ranked stock opens its individual Pulse; public symbol search remains available at `/pulse`. Rankings use the same membership and preview access as Vision.
 - Watchlist condensed view does not display a Watchlist Pulse summary. In Detail View, each stock has a **Check Pulse** action that opens `/pulse?symbol=...` for that stock; existing Detail View subscription access is unchanged.
 - Individual Pulse pages use the full available desktop width (1024px and up), with 32px side padding, Heartbeat and DNA side by side, and a Watchlist return link. Phones retain the stacked layout.

@@ -1,12 +1,11 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { getSigiAnnualSavingsPercent, getSigiPriceAmount, type BillingInterval } from "@/lib/billing/pricing";
 import { MEMBERSHIP_SIGNUPS_PAUSED } from "@/lib/billing/membershipAvailability";
 
-export default function LandingPricingCards() {
+export default function LandingPricingCards(): React.JSX.Element {
   const [billingInterval, setBillingInterval] = useState<BillingInterval>("monthly");
   const smartPrice = getSigiPriceAmount("smart", billingInterval);
   const smartSavings = getSigiAnnualSavingsPercent("smart");
@@ -15,24 +14,25 @@ export default function LandingPricingCards() {
   const suffix = billingInterval === "annual" ? "/yr" : "/mo";
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
-      <div className="sm:col-span-2 lg:col-span-1">
+    <div className="grid gap-4 sm:grid-cols-2">
+      <div className="text-center sm:col-span-2">
         <div className="text-sm font-semibold uppercase tracking-[0.24em] text-teal-200/70">
           Choose Your Access
         </div>
-        <div className="mt-2 text-2xl font-black text-white">{MEMBERSHIP_SIGNUPS_PAUSED ? "Membership sign-ups paused" : "Start free. Upgrade when you're ready."}</div>
+        <h2 className="mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">{MEMBERSHIP_SIGNUPS_PAUSED ? "Membership sign-ups paused" : "Start free. Upgrade when you're ready."}</h2>
         <p className="mt-2 text-sm leading-6 text-white/60">
-          {MEMBERSHIP_SIGNUPS_PAUSED ? "Under construction. You can still explore free features. New paid memberships are temporarily unavailable." : "Every account starts free with Quick View Watchlist and Portfolio, no card required. Compare Smart and Pro below to unlock Sigi's full intelligence."}
+          {MEMBERSHIP_SIGNUPS_PAUSED ? "You can still explore free features. New paid memberships are temporarily unavailable." : "A free account includes Quick View for your watchlist and portfolio. No card required."}
         </p>
       </div>
 
-      <div className="flex items-center justify-center sm:col-span-2 lg:col-span-1">
+      <div className="flex items-center justify-center sm:col-span-2">
         <div className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-black/25 p-1">
           <button
             type="button"
             onClick={() => setBillingInterval("monthly")}
+            aria-pressed={billingInterval === "monthly"}
             className={[
-              "rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] transition",
+              "min-h-11 rounded-full px-2 text-xs font-semibold transition sm:px-4",
               billingInterval === "monthly" ? "bg-teal-300/16 text-teal-100" : "text-white/56 hover:text-white/78",
             ].join(" ")}
           >
@@ -41,8 +41,9 @@ export default function LandingPricingCards() {
           <button
             type="button"
             onClick={() => setBillingInterval("annual")}
+            aria-pressed={billingInterval === "annual"}
             className={[
-              "flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] transition",
+              "flex min-h-11 items-center gap-2 rounded-full px-2 text-xs font-semibold transition sm:px-4",
               billingInterval === "annual" ? "bg-teal-300/16 text-teal-100" : "text-white/56 hover:text-white/78",
             ].join(" ")}
           >
@@ -59,13 +60,13 @@ export default function LandingPricingCards() {
         amount={`$${smartPrice.toFixed(2)}`}
         priceSuffix={suffix}
         savingsLabel={billingInterval === "annual" ? `Save ${smartSavings}%` : undefined}
-        headline="Preview Access"
-        badge="Most Popular"
+        headline="Follow your holdings"
+        badge="Personal research"
         href={`/auth/upgrade?plan=smart&interval=${billingInterval}`}
         items={[
           "Ask Sigi market questions",
           "Open Watchlist and Portfolio",
-          "Track ideas with live context",
+          "Review your holdings with Portfolio Read",
         ]}
       />
       <Pricing
@@ -73,26 +74,15 @@ export default function LandingPricingCards() {
         amount={`$${proPrice.toFixed(2)}`}
         priceSuffix={suffix}
         savingsLabel={billingInterval === "annual" ? `Save ${proSavings}%` : undefined}
-        headline="Full Intelligence"
-        badge="Full Access"
+        headline="Research the market"
+        badge="Full research access"
         href={`/auth/upgrade?plan=pro&interval=${billingInterval}`}
         items={[
-          "Experts and Screener access",
-          "Trading workspace workflows",
-          "Deeper intelligence surfaces",
+          "Analyst and earnings intelligence",
+          "Full Screener and trading workspace",
+          "Crypto markets and watchlists",
         ]}
       />
-      <div className="rounded-[1.75rem] border border-white/12 bg-[#08131b] p-3 shadow-[0_14px_40px_rgba(0,0,0,0.18)] sm:col-span-2 lg:col-span-1">
-        <div className="overflow-hidden rounded-[1.35rem] border border-white/8 bg-[radial-gradient(circle_at_top,rgba(45,212,191,0.10),transparent_52%),#07131d]">
-          <Image
-            src="/landing/mission.png"
-            alt="SigiOS founder mission visual"
-            width={1200}
-            height={900}
-            className="h-auto w-full object-contain object-center"
-          />
-        </div>
-      </div>
     </div>
   );
 }
@@ -117,16 +107,16 @@ function Pricing({
   items: string[];
 }) {
   return (
-    <div className="rounded-[1.75rem] border border-white/10 bg-[#08131b] p-6 text-white shadow-[0_14px_40px_rgba(0,0,0,0.18)] sm:p-7">
-      <div className="inline-flex rounded-full border border-teal-300/20 bg-teal-300/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-teal-100">
+    <div className="flex min-w-0 flex-col rounded-3xl border border-white/10 bg-[#08131b] p-5 text-white sm:p-6">
+      <div className="self-start rounded-full border border-teal-300/20 bg-teal-300/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-teal-100">
         {badge}
       </div>
       <div className="mt-3 text-sm font-semibold uppercase tracking-[0.22em] text-teal-200/78 sm:text-base">
         {name}
       </div>
 
-      <div className="mt-3 flex items-end gap-1.5 text-white">
-        <div className="text-4xl font-black leading-none sm:text-5xl">{amount}</div>
+      <div className="mt-3 flex flex-wrap items-end gap-1.5 text-white">
+        <div className="text-4xl font-bold leading-none lg:text-5xl">{amount}</div>
         {priceSuffix ? (
           <div className="pb-1 text-sm font-semibold text-white/55 sm:text-base">
             {priceSuffix}
@@ -139,11 +129,11 @@ function Pricing({
         ) : null}
       </div>
 
-      <div className="mt-3 text-2xl font-black leading-tight text-white sm:text-[2rem]">
+      <div className="mt-5 text-xl font-semibold leading-tight text-white">
         {headline}
       </div>
 
-      <div className="mt-5 space-y-3 text-base leading-8 text-white/82 sm:text-lg">
+      <div className="mt-4 flex-1 space-y-3 text-sm leading-6 text-white/82">
         {items.map((item) => (
           <div key={item}>✓ {item}</div>
         ))}
