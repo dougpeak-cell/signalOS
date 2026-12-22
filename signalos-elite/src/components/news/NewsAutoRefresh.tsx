@@ -27,25 +27,24 @@ function getRefreshMs(): number {
   return 25000;                               // overnight
 }
 
-const NewsAutoRefresh: React.FC = () => {
+export default function NewsAutoRefresh({ intervalMs }: { intervalMs?: number }): React.JSX.Element {
   const router = useRouter();
 
   useEffect(() => {
-    const tick = () => router.refresh();
-    const run = () => setTimeout(() => {
-      tick();
-      run();
-    }, getRefreshMs());
-
-    const timer = run();
-    return () => clearTimeout(timer as unknown as number);
-  }, [router]);
+    let timer: number;
+    function schedule() {
+      timer = window.setTimeout(() => {
+        if (!document.hidden) router.refresh();
+        schedule();
+      }, intervalMs ?? getRefreshMs());
+    }
+    schedule();
+    return () => window.clearTimeout(timer);
+  }, [router, intervalMs]);
 
   return (
     <div className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-emerald-300">
-      Auto-refresh · smart
+      Auto-refresh · {intervalMs ? `${intervalMs / 60_000} min` : "smart"}
     </div>
   );
-};
-
-export default NewsAutoRefresh;
+}

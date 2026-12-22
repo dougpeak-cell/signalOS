@@ -9,13 +9,11 @@ import PageHeaderBlock from "@/components/shell/PageHeaderBlock";
 import { MarketVoices } from "@/components/market/MarketVoices";
 import React from "react";
 import { getSigiBackgroundStyle } from "@/lib/sigiBackgrounds";
-import {
-  fetchTrumpMarketNews,
-  fetchUnifiedFreeNews,
-} from "@/lib/news/fetchFreeNews";
+import { fetchTrumpMarketNews } from "@/lib/news/fetchFreeNews";
+import type { NewsItem } from "@/lib/news";
+import { loadNewsroom, type Newsroom } from "@/lib/news/newsroom";
+import NewsroomFeed from "@/components/news/NewsroomFeed";
 import { rankNewsHeaderItems } from "@/lib/news/headerSelection";
-
-const WATCHLIST = ["NVDA", "MSFT", "AAPL", "AMZN", "META", "TSLA"];
 
 function buildTickerHref(ticker?: string | null) {
   const cleanTicker = String(ticker ?? "").trim().toUpperCase();
@@ -467,37 +465,41 @@ function getLiveHeartbeatClasses(item: any): {
 export default async function NewsPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ mobilePreview?: string; topic?: string }>;
+  searchParams?: Promise<{ mobilePreview?: string; topic?: string; feed?: string }>;
 }) {
-  let unifiedNews: any[] = [];
+  let newsItems: NewsItem[] = [];
+  let feed: Newsroom | null = null;
+  let watchlist: string[] = [];
+  let portfolio: string[] = [];
   const params = (await searchParams) ?? {};
   const isMobilePreview = params.mobilePreview === "1";
   const isTrumpTopic = params.topic?.toLowerCase() === "trump";
 
   try {
-    unifiedNews = isTrumpTopic
-      ? await fetchTrumpMarketNews({ limit: 30, lookbackHours: 48 })
-      : await fetchUnifiedFreeNews({
-          watchlistTickers: WATCHLIST,
-          limit: 30,
-          marketLimit: 18,
-          watchlistLimit: 12,
-          lookbackHours: 24,
-        });
+    if (isTrumpTopic) {
+      newsItems = await fetchTrumpMarketNews({ limit: 30, lookbackHours: 48 });
+    } else {
+      const result = await loadNewsroom();
+      feed = result.feed;
+      watchlist = result.watchlist;
+      portfolio = result.portfolio;
+      newsItems = result.market.slice(0, 30);
+    }
   } catch (error) {
     console.error("News page data load failed:", error);
   }
 
-  const newsItems = Array.isArray(unifiedNews) ? unifiedNews : [];
   const rankedMarket = rankNewsHeaderItems({
     items: newsItems,
     mode: "market",
-    watchlistTickers: WATCHLIST,
+    watchlistTickers: watchlist,
+    portfolioTickers: portfolio,
   });
   const rankedWatchlist = rankNewsHeaderItems({
     items: newsItems,
     mode: "personal",
-    watchlistTickers: WATCHLIST,
+    watchlistTickers: watchlist,
+    portfolioTickers: portfolio,
   });
   const leadStory =
     rankedMarket.ranked.find((item: any) => Boolean(item?.image || item?.imageUrl)) ??
@@ -507,7 +509,7 @@ export default async function NewsPage({
     .filter((item: any) => item?.id !== leadStory?.id)
     .slice(0, 8);
   const visibleNewsItems = rankedMarket.ranked.length > 0 ? rankedMarket.ranked : newsItems;
-  const watchlistSet = new Set(WATCHLIST.map((ticker) => ticker.toUpperCase()));
+  const watchlistSet = new Set(watchlist);
   const visibleWatchlistItems =
     (rankedWatchlist.ranked.length > 0 ? rankedWatchlist.ranked : newsItems).filter((item: any) =>
       Array.isArray(item?.tickers)
@@ -620,8 +622,8 @@ export default async function NewsPage({
 
             <h1 className={isMobilePreview ? "text-2xl font-semibold text-white" : "text-2xl font-semibold text-white md:text-4xl"}>News</h1>
 
-            <p className={isMobilePreview ? "mt-2 max-w-none text-sm leading-6 text-white/60" : "mt-2 max-w-2xl text-sm leading-6 text-white/60 md:text-base"}>
-              Live market intelligence, watchlist headlines, and trader-relevant macro flow.
+            <p className="mt-2 hidden max-w-2xl text-base leading-6 text-white/60 md:block">
+              Follow your stocks, analyst coverage and market news.
             </p>
 
             <div className="mt-4 flex flex-wrap items-center gap-2 md:gap-3">
@@ -631,13 +633,13 @@ export default async function NewsPage({
               </div>
 
               <div className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white/60">
-                Last updated {updatedTimeLabel ? updatedTimeLabel : "now"}
+                {updatedTimeLabel ? `Lead story ${updatedTimeLabel}` : "No lead story available"}
               </div>
 
-              <NewsAutoRefresh />
+              <NewsAutoRefresh intervalMs={120_000} />
             </div>
 
-            <nav aria-label="News topics" className="mt-4 inline-flex rounded-lg border border-white/10 bg-black/35 p-1">
+            <nav aria-label="News topics" className="mt-4 inline-flex flex-wrap rounded-lg border border-white/10 bg-black/35 p-1">
               <Link
                 href={isMobilePreview ? "/news?mobilePreview=1" : "/news"}
                 className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
@@ -648,6 +650,7 @@ export default async function NewsPage({
               >
                 All News
               </Link>
+              {!isTrumpTopic && <a href="#newsroom" className="rounded-md px-3 py-1.5 text-xs font-semibold text-cyan-200">Newsroom</a>}
               <Link
                 href={isMobilePreview ? "/news?topic=trump&mobilePreview=1" : "/news?topic=trump"}
                 className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
@@ -666,7 +669,7 @@ export default async function NewsPage({
               </a>
             </nav>
 
-            <div className="mt-4">
+            <div className="mt-4 hidden md:block">
               <MarketStatusBar
                 intelligence={intelligence}
                 newsItems={visibleNewsItems}
@@ -676,6 +679,8 @@ export default async function NewsPage({
           </div>
         </div>
 
+        {!isTrumpTopic && (feed ? <NewsroomFeed key={params.feed} feed={feed} initialFilter={params.feed} />
+          : <p role="alert" className="text-sm text-amber-200">Newsroom unavailable. Please retry.</p>)}
         <section className={isMobilePreview ? "rounded-3xl border border-emerald-500/15 bg-linear-to-b from-emerald-500/5 to-transparent p-4" : "rounded-3xl border border-emerald-500/15 bg-linear-to-b from-emerald-500/5 to-transparent p-4 md:p-5"}>
           <div className="flex items-start justify-between gap-3">
             <div>

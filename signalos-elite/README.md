@@ -394,6 +394,16 @@ apply; an Ultimate plan does not itself establish permission to redistribute
 real-time data. Provider errors do not enable a fallback to Massive.
 News is a bounded latest-provider sample, not exhaustive historical coverage.
 
+**Sigi Newsroom** on mobile Today and `/news` uses the same 72-hour feed.
+For You matches publisher-supplied symbols to the signed-in account's synced
+portfolio and watchlist, not tickers inferred from headline text. Requests
+batch up to 50 unique symbols (holdings first). Stock feeds are cached for
+two minutes; FMP `grades-latest-news` and `price-target-latest-news` for five.
+Visible pages refresh every two minutes. Personalized responses are private
+and not cached. All tiers can read headlines and source links. Only Pro
+receives structured firm, rating and target fields. Price targets are provider
+values, not inferred revisions. No AI generation or new database tables.
+
 Keep the FMP key out of `NEXT_PUBLIC_*` variables. Remove obsolete public
 provider keys from hosting settings and redeploy to retire old browser bundles.
 Production compilation is checked with `npm run build`.
