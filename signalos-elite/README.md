@@ -1,5 +1,17 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Pre-launch switch
+
+Keep `launch.json` set to `"prelaunch": true` until display and processing rights are confirmed.
+This applies to local and deployed builds. Middleware serves a standalone home page,
+blocks app routes, assets, purchases and data APIs, and acknowledges cron requests without
+running collectors. Stripe's signed webhook remains active. The listed-stock GitHub job
+checks the same flag before running. This does not stop existing Stripe subscriptions,
+external links, previously deployed versions or already running jobs.
+
+To reopen, change the flag to `false` on main and redeploy. This also allows scheduled
+jobs to resume subject to their existing settings. Verify the homepage, checkout and feeds.
+
 ## Getting Started
 
 First, run the development server:

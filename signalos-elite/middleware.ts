@@ -1,4 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
+import launch from "./launch.json";
+import { prelaunchResponse } from "./src/lib/prelaunch";
 import { PENDING_CHECKOUT_PLAN_COOKIE, parsePendingCheckoutCookie } from "@/lib/billing/pendingCheckout";
 import { DEV_PREVIEW_PLAN_COOKIE } from "@/lib/sigi/devPreview";
 
@@ -7,6 +9,11 @@ const LEGACY_PRODUCTION_HOST = "signalos-live.vercel.app";
 const CANONICAL_PRODUCTION_HOST = "sigios.com";
 
 export function middleware(request: NextRequest) {
+  if (launch.prelaunch !== false) return prelaunchResponse(request);
+  if (/^\/(?:_next\/(?:static|image)|favicon\.ico)/.test(request.nextUrl.pathname)) {
+    return NextResponse.next();
+  }
+
   if (
     process.env.NODE_ENV === "production" &&
     request.nextUrl.hostname === LEGACY_PRODUCTION_HOST
@@ -94,5 +101,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/:path*"],
 };

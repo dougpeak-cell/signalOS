@@ -18,13 +18,18 @@ jobs:
         working-directory: signalos-elite
     steps:
       - uses: actions/checkout@v4
+      - id: launch
+        run: node -p "'enabled=' + (require('./launch.json').prelaunch === false)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
+        if: steps.launch.outputs.enabled == 'true'
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: signalos-elite/package-lock.json
       - run: npm ci
+        if: steps.launch.outputs.enabled == 'true'
       - run: npx --no-install tsx scripts/visionListedPulse.ts
+        if: steps.launch.outputs.enabled == 'true'
         env:
           FMP_API_KEY: ${{ secrets.FMP_API_KEY }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
