@@ -450,6 +450,7 @@ function mapFreeRssItemToNewsItem(item: FreeRssItem, knownTickers: string[] = []
   const baseImportance = tickers.length > 0 ? 70 : 55;
 
   const draftItem: NewsItem = {
+    providerTickers: item.tickers,
     id: item.id,
     title: item.title,
     headline: item.title,

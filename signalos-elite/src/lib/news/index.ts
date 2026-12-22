@@ -12,6 +12,7 @@ export type NewsCategory =
   | "sector";
 
 export type NewsItem = {
+  providerTickers?: string[];
   id: string;
   title: string;
   headline: string;

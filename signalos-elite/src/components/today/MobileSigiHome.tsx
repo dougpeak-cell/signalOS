@@ -27,6 +27,8 @@ import { fetchTodayIntelligence } from "@/lib/sigi/fetchTodayIntelligence";
 import { formatMarketClockTimeMs } from "@/lib/marketTime";
 import { getSigiMarketCondition } from "@/lib/sigi/sigiMarketCondition";
 import { useStoredWatchlistTickers } from "@/hooks/useStoredWatchlistTickers";
+import TodayNewsroom from "@/components/today/TodayNewsroom";
+import UpcomingEarningsPanel from "@/components/today/UpcomingEarningsPanel";
 import { ArrowUpRight, BrainCircuit, ChevronRight, Radar, ShieldAlert, Sparkles } from "lucide-react";
 import type { RankedSetupItem } from "@/lib/today/setupDiscovery";
 import type {
@@ -128,6 +130,7 @@ function formatPulseTicker(ticker: string) {
 
 export default function MobileSigiHome({
   hasSigiSmart,
+  commandCenterEarnings,
   topSetups,
   preMarketTopSetups,
   news,
@@ -655,10 +658,11 @@ export default function MobileSigiHome({
       <TodayStockPulseQuickAccess />
       <MobileMarketThesisHero intelligence={mobileIntelligence} />
 
-      {news.length > 0 && <section aria-label="Important catalysts" className="border-y border-white/10 py-4">
-        <div className="flex items-center justify-between gap-3"><h2 className="text-sm font-semibold text-white">Key catalysts</h2><Link href={buildPreviewHref("/news")} className="inline-flex min-h-11 items-center gap-1 text-xs text-cyan-200">News<ChevronRight className="size-4" /></Link></div>
-        <div className="divide-y divide-white/10">{news.slice(0, 3).map((item, index) => <Link key={`${index}:${item.headline}`} href={buildPreviewHref("/news")} className="block py-3"><p className="text-sm leading-5 text-white/80">{item.headline}</p><p className="mt-1 text-[10px] text-white/40">{item.source}</p></Link>)}</div>
-      </section>}
+      <TodayNewsroom newsHref={buildPreviewHref("/news")} />
+      <details className="rounded-xl border border-white/10 px-3">
+        <summary className="min-h-12 cursor-pointer py-3 text-sm font-semibold text-cyan-100">Earnings calendar</summary>
+        <UpcomingEarningsPanel rows={commandCenterEarnings.filter(row => !row.isFallback)} />
+      </details>
 
       <details className="border-y border-white/10">
       <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-cyan-100"><span className="flex items-center gap-2"><BrainCircuit className="size-4" />Ask Sigi</span><ChevronRight className="size-4" /></summary>
